@@ -22,10 +22,7 @@
             'sparkle': 'sparkle 1.6s ease-in-out infinite',
           },
           keyframes: {
-            float: {
-              '0%, 100%': { transform: 'translateY(0)' },
-              '50%': { transform: 'translateY(-6px)' },
-            },
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
             sparkle: {
               '0%': { opacity: 0, transform: 'scale(0.8) translateY(0)' },
               '30%': { opacity: 1, transform: 'scale(1) translateY(-3px)' },
@@ -34,18 +31,7 @@
             },
           },
           colors: {
-            aurora: {
-              50: '#f5f3ff',
-              100: '#ede9fe',
-              200: '#ddd6fe',
-              300: '#c4b5fd',
-              400: '#a78bfa',
-              500: '#8b5cf6',
-              600: '#7c3aed',
-              700: '#6d28d9',
-              800: '#5b21b6',
-              900: '#4c1d95',
-            }
+            aurora: { 50:'#f5f3ff',100:'#ede9fe',200:'#ddd6fe',300:'#c4b5fd',400:'#a78bfa',500:'#8b5cf6',600:'#7c3aed',700:'#6d28d9',800:'#5b21b6',900:'#4c1d95' }
           }
         }
       }
@@ -74,18 +60,18 @@
   <script src="https://cdn.jsdelivr.net/npm/tsparticles@3/tsparticles.bundle.min.js"></script>
 
   <style>
-    body { background: radial-gradient(1200px 800px at 10% 10%, #3b0764 0%, #1e1b4b 45%, #0b1026 100%) fixed; color: #f8fafc; }
+    body { background: radial-gradient(1200px 800px at 10% 10%, #3b0764 0%, #1e1b4b 45%, #0b1026 100%) fixed; color: #f8fafc; font-family: Poppins, ui-sans-serif, system-ui; }
     .glass { background: rgba(255,255,255,0.06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); }
     @media print { .no-print{display:none!important} body{background:white;color:black} .print-wrap{box-shadow:none!important;background:white!important;border:none!important} .day-card{break-inside:avoid;border:1px solid #ccc!important} }
     .sparkle:after { content:'✦'; position:absolute; inset:-10px auto auto -10px; opacity:0; pointer-events:none; animation:sparkle 2s ease-in-out infinite; }
-    ::-webkit-scrollbar { height: 10px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 9999px; } ::-webkit-scrollbar-track { background: rgba(255,255,255,.06); }
-
+    ::-webkit-scrollbar { height:10px; width:10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 9999px; } ::-webkit-scrollbar-track { background: rgba(255,255,255,.06); }
     /* Fairy trail */
     .fairy { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; font-size: 10px; filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); }
     @keyframes drift { to { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
+    .text-11px { font-size: 11px; }
   </style>
 </head>
-<body class="font-display min-h-screen">
+<body class="min-h-screen">
   <!-- Sparkly particle background -->
   <div id="tsparticles" class="fixed inset-0 -z-10"></div>
 
@@ -166,7 +152,7 @@
       <span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg bg-white/20"></span>
       <div class="flex-1 min-w-0">
         <div class="font-semibold leading-tight truncate"></div>
-        <div class="text-[11px] text-slate-300 truncate"></div>
+        <div class="text-11px text-slate-300 truncate"></div>
       </div>
       <span class="count-badge hidden absolute -top-2 -right-2 rounded-full bg-emerald-500 text-white text-xs px-2 min-w-[1.5rem] h-6 grid place-items-center font-bold shadow-glow"></span>
       <i data-lucide="grip" class="w-4 h-4 opacity-60"></i>
@@ -245,25 +231,28 @@
         { id: 'show', name: 'Show', emoji: '🎭', desc: 'Stage shows and entertainment.' },
       ];
 
-      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:6 };
+      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:7 };
 
       const els = {
         palette: document.getElementById('palette'), daysGrid: document.getElementById('daysGrid'), hotelSelect: document.getElementById('hotelSelect'), hotelCustom: document.getElementById('hotelCustom'), startDate: document.getElementById('startDate'), numDays: document.getElementById('numDays'), btnGenerate: document.getElementById('btnGenerate'), btnSave: document.getElementById('btnSave'), btnPrint: document.getElementById('btnPrint'), fileLoad: document.getElementById('fileLoad'), btnClear: document.getElementById('btnClear'), btnAutosave: document.getElementById('btnAutosave'), status: document.getElementById('status'), copyModal: document.getElementById('copyModal'), copyClose: document.getElementById('copyClose'), copyDays: document.getElementById('copyDays'), copyApply: document.getElementById('copyApply'),
       };
 
+      const sortables = []; // keep track of Sortable instances to avoid duplicates
       const fmt = (iso) => dayjs(iso).format('ddd, D MMM YYYY');
       const getHotelValue = () => (els.hotelSelect.value === 'other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
       function statusMsg(msg){ els.status.textContent=msg; if(!msg)return; setTimeout(()=>{ if(els.status.textContent===msg) els.status.textContent=''; }, 2500); }
 
       function createPalette(){
         const tpl = document.getElementById('tpl-palette-card');
-        parks.forEach(p=>{ const node = tpl.content.cloneNode(true); const root = node.querySelector('.palette-item'); root.dataset.id=p.id; root.dataset.name=p.name; root.dataset.emoji=p.emoji; root.dataset.desc=p.desc; root.querySelector('span').textContent=p.emoji; root.querySelector('.font-semibold').textContent=p.name; root.querySelector('.text-[11px]').textContent=p.desc; els.palette.appendChild(node); });
+        parks.forEach(p=>{ const node = tpl.content.cloneNode(true); const root = node.querySelector('.palette-item'); root.dataset.id=p.id; root.dataset.name=p.name; root.dataset.emoji=p.emoji; root.dataset.desc=p.desc; root.querySelector('span').textContent=p.emoji; root.querySelector('.font-semibold').textContent=p.name; root.querySelector('.text-11px').textContent=p.desc; els.palette.appendChild(node); });
         new Sortable(els.palette,{ group:{name:'palette',pull:'clone',put:false}, sort:false, animation:150, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true });
       }
 
       function buildEmptyPlan(){ const start=dayjs(els.startDate._flatpickr.selectedDates[0]).startOf('day'); const days=parseInt(els.numDays.value,10)||1; state.hotel=getHotelValue(); state.startDate=start.toISOString(); state.numDays=days; state.days=Array.from({length:days}).map((_,i)=>({ dateISO:start.add(i,'day').toISOString(), slots:{morning:[],afternoon:[],evening:[]}, flags:{earlyEntry:false,extendedHours:false} })); }
 
       function renderPlan(){
+        // Destroy previous Sortable instances to prevent duplicated handlers
+        while (sortables.length) { try { sortables.pop().destroy(); } catch {} }
         els.daysGrid.innerHTML='';
         const tpl=document.getElementById('tpl-day-card');
         state.days.forEach((d,idx)=>{
@@ -289,7 +278,7 @@
 
       function renderItem(item){ const div=document.createElement('div'); div.className='item flex items-center gap-2 rounded-lg px-2 py-1 bg-white/10 border border-white/20 mt-1'; div.dataset.id=item.id; div.dataset.name=item.name; div.dataset.emoji=item.emoji; div.innerHTML=`<span class="w-6 h-6 grid place-items-center rounded bg-white/20">${item.emoji}</span><span class="text-sm flex-1">${item.name}</span><button title="Remove" class="btn-remove rounded-md px-2 py-1 bg-white/10 hover:bg-white/20">×</button>`; div.querySelector('.btn-remove').addEventListener('click',()=>{ div.remove(); captureStateFromDOM(); maybeAutosave(); updateCounts(); }); return div; }
 
-      function setupSlotSortable(slotEl){ new Sortable(slotEl,{ group:{name:'itinerary',pull:true,put:['itinerary','palette']}, sort:true, animation:200, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true, emptyInsertThreshold:8, onAdd:(evt)=>{ if(evt.from===els.palette){ const item={ id:evt.item.dataset.id, name:evt.item.dataset.name, emoji:evt.item.dataset.emoji }; evt.item.replaceWith(renderItem(item)); } captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onUpdate:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onRemove:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); } }); }
+      function setupSlotSortable(slotEl){ const inst = new Sortable(slotEl,{ group:{name:'itinerary',pull:true,put:['itinerary','palette']}, sort:true, animation:200, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true, emptyInsertThreshold:8, onAdd:(evt)=>{ if(evt.from===els.palette){ const item={ id:evt.item.dataset.id, name:evt.item.dataset.name, emoji:evt.item.dataset.emoji }; evt.item.replaceWith(renderItem(item)); } captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onUpdate:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onRemove:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); } }); sortables.push(inst); }
 
       function captureStateFromDOM(){ state.hotel=getHotelValue(); state.numDays=parseInt(els.numDays.value,10)||state.days.length; const cards=[...document.querySelectorAll('.day-card')]; state.days=cards.map(card=>{ const dateISO=card.dataset.date||dayjs(card.querySelector('.day-date').textContent.trim(),'ddd, D MMM YYYY').toISOString(); const slots={}; ['morning','afternoon','evening'].forEach(period=>{ const items=[...card.querySelectorAll(`.slot[data-period="${period}"] .item`)].map(el=>({ id:el.dataset.id, name:el.dataset.name, emoji:el.dataset.emoji })); slots[period]=items; }); const flags={ earlyEntry:!!card.querySelector('.toggle-early-entry')?.checked, extendedHours:!!card.querySelector('.toggle-extended-hours')?.checked }; return { dateISO, slots, flags }; }); }
 
@@ -310,12 +299,12 @@
       function restoreAutosave(){ const raw=localStorage.getItem('magical-disney-plan'); if(!raw) return; try{ const obj=JSON.parse(raw); loadPlan(obj); }catch{} }
 
       // Events
-      document.getElementById('btnGenerate').addEventListener('click',()=>{ if(!els.startDate._flatpickr.selectedDates[0]){ alert('Please pick a start date.'); return; } buildEmptyPlan(); renderPlan(); maybeAutosave(); });
-      document.getElementById('btnSave').addEventListener('click', savePlan);
-      document.getElementById('fileLoad').addEventListener('change',(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ loadPlan(JSON.parse(r.result)); }catch{ alert('Could not read that plan file.'); } }; r.readAsText(f); e.target.value=''; });
-      document.getElementById('btnPrint').addEventListener('click',()=>window.print());
-      document.getElementById('btnClear').addEventListener('click',()=>{ if(!confirm('Clear all days and selections?')) return; if(els.startDate._flatpickr.selectedDates[0]){ buildEmptyPlan(); renderPlan(); maybeAutosave(); } else { els.daysGrid.innerHTML=''; state.days=[]; maybeAutosave(); } updateCounts(); });
-      document.getElementById('btnAutosave').addEventListener('click',()=>{ state.autosave=!state.autosave; els.btnAutosave.textContent=state.autosave?'Disable Autosave':'Enable Autosave'; statusMsg(state.autosave?'Autosave on.':'Autosave off.'); });
+      els.btnGenerate.addEventListener('click',()=>{ if(!els.startDate._flatpickr.selectedDates[0]){ alert('Please pick a start date.'); return; } buildEmptyPlan(); renderPlan(); maybeAutosave(); });
+      els.btnSave.addEventListener('click', savePlan);
+      els.fileLoad.addEventListener('change',(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ loadPlan(JSON.parse(r.result)); }catch{ alert('Could not read that plan file.'); } }; r.readAsText(f); e.target.value=''; });
+      els.btnPrint.addEventListener('click',()=>window.print());
+      els.btnClear.addEventListener('click',()=>{ if(!confirm('Clear all days and selections?')) return; if(els.startDate._flatpickr.selectedDates[0]){ buildEmptyPlan(); renderPlan(); maybeAutosave(); } else { els.daysGrid.innerHTML=''; state.days=[]; maybeAutosave(); } updateCounts(); });
+      els.btnAutosave.addEventListener('click',()=>{ state.autosave=!state.autosave; els.btnAutosave.textContent=state.autosave?'Disable Autosave':'Enable Autosave'; statusMsg(state.autosave?'Autosave on.':'Autosave off.'); });
 
       function toggleHotelCustomVisibility(){ if(els.hotelSelect.value==='other'){ els.hotelCustom.classList.remove('hidden'); } else { els.hotelCustom.classList.add('hidden'); } }
       els.hotelSelect.addEventListener('change',()=>{ toggleHotelCustomVisibility(); captureStateFromDOM(); maybeAutosave(); });
