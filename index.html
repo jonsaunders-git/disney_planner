@@ -58,7 +58,18 @@
     /* Review mode enhancements */
     .rv-title { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 800; }
     .rv-date { font-size: clamp(1rem, 1.8vw, 1.4rem); opacity:.85 }
-    .rv-card { width: min(1100px, 95vw); text-align: center; padding: clamp(18px, 3vw, 32px); border-radius: 24px; }
+    .rv-card { width: min(1200px, 96vw); text-align: left; padding: clamp(14px, 2.2vw, 22px); border-radius: 20px; }
+    .rv-inner { display:grid; grid-template-columns: 1fr max(220px,18vw); align-items:center; gap: clamp(12px,2vw,20px); }
+    .rv-card h3 { font-size: clamp(1.2rem, 2.1vw, 1.8rem); font-weight: 800; margin: 0 0 .4rem 0; text-align:center }
+    .rv-card .rv-badge { font-size: clamp(.85rem,1.3vw,1.05rem); opacity:.9; text-align:center }
+    .rv-list { font-size: clamp(0.98rem, 1.5vw, 1.15rem); }
+    .rv-picker { margin-top: 0; display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap }
+    .rv-emoji-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+    .rv-emoji-btn { width: clamp(44px, 5.5vw, 56px); height: clamp(44px, 5.5vw, 56px); border-radius: 9999px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); font-size: clamp(1.2rem, 2.5vw, 1.7rem); transition: transform .08s ease, box-shadow .15s ease; }
+    .rv-emoji-btn:hover { transform: scale(1.06); box-shadow: 0 10px 25px rgba(0,0,0,.25); }
+    .rv-emoji-btn.active { outline: 3px solid rgba(167,139,250,.7); }
+    .rv-label { font-size: .9rem; opacity:.9; margin-top: 2px; }
+    .rv-grid { row-gap: 18px; }
     .rv-card h3 { font-size: clamp(1.4rem, 2.6vw, 2.1rem); font-weight: 700; margin-bottom: .35rem; }
     .rv-card .rv-badge { font-size: clamp(.9rem,1.5vw,1.1rem); opacity:.9 }
     .rv-list { font-size: clamp(1.05rem, 1.8vw, 1.25rem); }
@@ -353,7 +364,7 @@
                          '<div class="rv-badge">'+badgeFromFlags(period,d.flags)+'</div>';
           const items = slotSummaryHTML(d.slots[period]);
           const picker = emojiPickerHTML(d.feel?.[period]);
-          wrap.innerHTML = header + items + picker;
+          wrap.innerHTML = header + '<div class="rv-inner">'+ items + picker +'</div>';
           els.rvGrid.appendChild(wrap);
           const pickerEl=wrap.querySelector('.emoji-picker');
           pickerEl.querySelectorAll('button[data-val]').forEach(btn=>{
@@ -368,14 +379,26 @@
           pickerEl.querySelectorAll('button[data-val]').forEach(b=>{ if(b.dataset.val===cur){ b.classList.add('active','pop'); setTimeout(()=>b.classList.remove('pop'),260); } });
         });
         lucide.createIcons();
+      });
+          });
+          pickerEl.querySelector('.btn-clear').addEventListener('click',()=>{ setFeel(rvIndex, period, null); renderReview(); });
+          // Activate current state styles
+          const cur = d.feel?.[period] || null;
+          pickerEl.querySelectorAll('button[data-val]').forEach(b=>{ if(b.dataset.val===cur){ b.classList.add('active','pop'); setTimeout(()=>b.classList.remove('pop'),260); } });
+        });
+        lucide.createIcons();
       }
       function badgeFromFlags(period, flags){ if(period==='morning' && flags?.earlyEntry) return 'Early Entry'; if(period==='evening' && flags?.extendedHours) return 'Extended Hours'; return ' '; }
       function slotSummaryHTML(items){
         if(!items || !items.length) return '<div class="rv-list italic text-slate-300">(No items)</div>';
-        return '<ul class="rv-list space-y-1">'+items.map(i=>'<li class="flex items-center gap-2 justify-center"><span>'+i.emoji+'</span><span>'+i.name+'</span></li>').join('')+'</ul>';
+        return '<div class="rv-list">'+items.map(i=>'<div class="flex items-center gap-2"><span>'+i.emoji+'</span><span>'+i.name+'</span></div>').join('')+'</div>';
       }
       function emojiPickerHTML(cur){
         const opts=[{key:'happy',label:'😀'},{key:'not_sure',label:'🤔'},{key:'sad',label:'😞'}];
+        const buttons = opts.map(o => '<div class="flex flex-col items-center">\
+<button data-val="'+o.key+'" class="rv-emoji-btn'+(cur===o.key?' active':'')+'">'+o.label+'</button><div class="rv-label">'+(o.key==='happy'?'Happy':o.key==='sad'?'Sad':'Not sure')+'</div></div>').join('');
+        return '<div class="emoji-picker rv-emoji-col"><div class="text-sm opacity-80">Your mood</div><div class="rv-picker">'+ buttons + '</div><button class="btn-clear rounded-xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 mt-1">Clear</button></div>';
+      },{key:'not_sure',label:'🤔'},{key:'sad',label:'😞'}];
         const buttons = opts.map(o => '<div class="flex flex-col items-center">\
 <button data-val="'+o.key+'" class="rv-emoji-btn'+(cur===o.key?' active':'')+'">'+o.label+'</button><div class="rv-label">'+(o.key==='happy'?'Happy':o.key==='sad'?'Sad':'Not sure')+'</div></div>').join('');
         return '<div class="emoji-picker rv-picker">'+ buttons + '<button class="btn-clear rounded-xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear</button></div>';
