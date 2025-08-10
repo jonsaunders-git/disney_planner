@@ -151,10 +151,10 @@
       <!-- Right: Controls + Itinerary -->
       <section class="lg:col-span-8 space-y-6">
         <section class="glass rounded-3xl p-4 sm:p-6">
-          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-end">
             <div class="lg:col-span-2">
               <label class="block text-sm text-slate-200 mb-1">Hotel</label>
-              <div class="flex gap-2">
+              <div class="flex gap-2 items-center">
                 <select id="hotelSelect" class="w-1/2 flex-1 rounded-xl bg-white/10 text-white p-2 border border-white/20">
                   <option value="Disney's Grand Floridian Resort & Spa">Disney's Grand Floridian Resort & Spa</option>
                   <option value="Disney's Polynesian Village Resort">Disney's Polynesian Village Resort</option>
@@ -169,9 +169,9 @@
                   <option value="Disney's Pop Century Resort">Disney's Pop Century Resort</option>
                   <option value="Disney's All-Star Movies Resort">Disney's All-Star Movies Resort</option>
                   <option value="Swan & Dolphin">Swan & Dolphin</option>
-                  <option value="Other">Other (type below)</option>
+                  <option value="other">Other (type below)</option>
                 </select>
-                <input id="hotelCustom" type="text" placeholder="Custom hotel name" class="w-1/2 rounded-xl bg-white/10 text-white p-2 border border-white/20" />
+                <input id="hotelCustom" type="text" placeholder="Custom hotel name" class="hidden w-1/2 rounded-xl bg-white/10 text-white p-2 border border-white/20" />
               </div>
             </div>
 
@@ -185,7 +185,7 @@
               <input id="numDays" type="number" min="1" value="7" class="w-full rounded-xl bg-white/10 text-white p-2 border border-white/20" />
             </div>
 
-            <div class="flex items-end">
+            <div>
               <button id="btnGenerate" class="w-full rounded-2xl px-4 py-3 bg-aurora-600 hover:bg-aurora-700 shadow-glow transition font-semibold">Generate Trip</button>
             </div>
           </div>
@@ -205,12 +205,13 @@
 
   <!-- Templates -->
   <template id="tpl-palette-card">
-    <div class="palette-item select-none flex items-center gap-2 rounded-xl px-3 py-2 bg-white/10 border border-white/20">
+    <div class="palette-item relative select-none flex items-center gap-2 rounded-xl px-3 py-2 bg-white/10 border border-white/20">
       <span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg bg-white/20"></span>
       <div class="flex-1">
         <div class="font-semibold"></div>
         <div class="text-xs text-slate-300"></div>
       </div>
+      <span class="count-badge hidden absolute -top-2 -right-2 rounded-full bg-emerald-500 text-white text-xs px-2 min-w-[1.5rem] h-6 grid place-items-center font-bold shadow-glow"></span>
       <i data-lucide="grip" class="w-4 h-4 opacity-60"></i>
     </div>
   </template>
@@ -300,7 +301,7 @@
         { id: 'disney-springs', name: 'Disney Springs Day', emoji: '🛍️', desc: 'Shopping, dining & shows.' },
         { id: 'pool-day', name: 'Pool Day', emoji: '🏊', desc: 'Relax and recharge by the pool.' },
         { id: 'day-out', name: 'Day Out', emoji: '🚗', desc: 'Explore beyond the parks.' },
-        // New general activities
+        // General activities
         { id: 'travel', name: 'Travel', emoji: '✈️', desc: 'Flights or transfers.' },
         { id: 'fireworks', name: 'Fireworks', emoji: '🎆', desc: 'Night-time spectacular.' },
         { id: 'rest', name: 'Rest', emoji: '🛌', desc: 'Relax and recharge.' },
@@ -314,7 +315,7 @@
         numDays: 7,
         days: [], // [{dateISO, slots, flags}]
         autosave: true,
-        version: 4,
+        version: 5,
       };
 
       const els = {
@@ -341,7 +342,7 @@
       const fmt = (iso) => dayjs(iso).format('ddd, D MMM YYYY');
 
       function getHotelValue() {
-        return (els.hotelSelect.value === 'Other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
+        return (els.hotelSelect.value === 'other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
       }
 
       function statusMsg(msg) {
@@ -441,16 +442,19 @@
             state.days[idx].flags.earlyEntry = earlyToggle.checked;
             applyFlags();
             maybeAutosave();
+            updateCounts();
           });
           extendedToggle.addEventListener('change', () => {
             state.days[idx].flags = state.days[idx].flags || { earlyEntry: false, extendedHours: false };
             state.days[idx].flags.extendedHours = extendedToggle.checked;
             applyFlags();
             maybeAutosave();
+            updateCounts();
           });
         });
 
         lucide.createIcons();
+        updateCounts();
       }
 
       function renderItem(item) {
@@ -466,6 +470,7 @@
           div.remove();
           captureStateFromDOM();
           maybeAutosave();
+          updateCounts();
         });
         return div;
       }
@@ -491,9 +496,10 @@
             }
             captureStateFromDOM();
             maybeAutosave();
+            updateCounts();
           },
-          onUpdate: () => { captureStateFromDOM(); maybeAutosave(); },
-          onRemove: () => { captureStateFromDOM(); maybeAutosave(); },
+          onUpdate: () => { captureStateFromDOM(); maybeAutosave(); updateCounts(); },
+          onRemove: () => { captureStateFromDOM(); maybeAutosave(); updateCounts(); },
         });
       }
 
@@ -520,6 +526,32 @@
             extendedHours: !!card.querySelector('.toggle-extended-hours')?.checked,
           };
           return { dateISO, slots, flags };
+        });
+      }
+
+      // Running counts for palette badges
+      function updateCounts() {
+        // Build counts by id
+        const counts = {};
+        state.days.forEach(d => {
+          ['morning','afternoon','evening'].forEach(period => {
+            d.slots[period].forEach(item => {
+              counts[item.id] = (counts[item.id] || 0) + 1;
+            });
+          });
+        });
+        // Update badges in palette
+        [...els.palette.querySelectorAll('.palette-item')].forEach(el => {
+          const id = el.dataset.id;
+          const n = counts[id] || 0;
+          const badge = el.querySelector('.count-badge');
+          if (!badge) return;
+          if (n > 0) {
+            badge.textContent = n > 99 ? '99+' : String(n);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
         });
       }
 
@@ -589,7 +621,8 @@
         if ([...els.hotelSelect.options].some(o => o.value === obj.hotel)) {
           els.hotelSelect.value = obj.hotel;
         } else {
-          els.hotelSelect.value = 'Other';
+          els.hotelSelect.value = 'other';
+          els.hotelCustom.classList.remove('hidden');
         }
         // Date picker
         if (state.startDate) {
@@ -623,6 +656,16 @@
         maybeAutosave();
       });
 
+      // Show/hide custom hotel field based on dropdown
+      function toggleHotelCustomVisibility() {
+        if (els.hotelSelect.value === 'other') {
+          els.hotelCustom.classList.remove('hidden');
+        } else {
+          els.hotelCustom.classList.add('hidden');
+        }
+      }
+      els.hotelSelect.addEventListener('change', () => { toggleHotelCustomVisibility(); captureStateFromDOM(); maybeAutosave(); });
+
       els.btnSave.addEventListener('click', savePlan);
       els.fileLoad.addEventListener('change', (e) => {
         const file = e.target.files[0];
@@ -649,6 +692,7 @@
           state.days = [];
           maybeAutosave();
         }
+        updateCounts();
       });
 
       els.btnAutosave.addEventListener('click', () => {
@@ -660,9 +704,11 @@
       // ---------- Init ----------
       createPalette();
       flatpickr(els.startDate, { dateFormat: 'Y-m-d', minDate: 'today' });
+      toggleHotelCustomVisibility();
       restoreAutosave();
       els.btnAutosave.textContent = state.autosave ? 'Disable Autosave' : 'Enable Autosave';
       lucide.createIcons();
+      updateCounts();
     })();
   </script>
 </body>
