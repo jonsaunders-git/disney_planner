@@ -180,6 +180,20 @@
     </div>
   </template>
 
+  <!-- Copy Day Modal (restored to prevent null listener errors) -->
+  <dialog id="copyModal" class="rounded-2xl p-0 bg-transparent">
+    <div class="glass rounded-2xl p-4 w-[min(92vw,520px)]">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-lg font-semibold">Copy this day's plan to other days</div>
+        <button id="copyClose" class="rounded-xl px-2 py-1 bg-white/10">✕</button>
+      </div>
+      <div id="copyDays" class="flex flex-wrap gap-2 max-h-[40vh] overflow-auto"></div>
+      <div class="mt-4 text-right">
+        <button id="copyApply" class="rounded-xl px-3 py-2 bg-aurora-600 hover:bg-aurora-700">Apply</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Full-screen Review Modal -->
   <div id="reviewModal" class="hidden fixed inset-0 z-50 bg-black/70">
     <div class="absolute inset-0">
@@ -201,11 +215,13 @@
 
   <script>
     (() => {
+      // Particles background
       (async () => {
         const engine = window.tsParticles;
         await engine.load({ id:'tsparticles', options:{ background:{color:'transparent'}, fullScreen:{enable:false}, particles:{ number:{value:50}, color:{value:['#a78bfa','#f472b6','#60a5fa','#34d399']}, shape:{type:'star'}, opacity:{value:0.55}, size:{value:{min:1,max:2.6}}, move:{enable:true,speed:0.35,random:true} }, interactivity:{ events:{ onHover:{enable:true,mode:'repulse'}}, modes:{ repulse:{distance:60} } } } });
       })();
 
+      // Data
       const parks = [
         { id: 'magic-kingdom', name: 'Magic Kingdom', emoji: '🏰', desc: 'The classic park with fireworks and fantasy.' },
         { id: 'epcot', name: 'EPCOT', emoji: '🌐', desc: 'World Showcase & future tech.' },
@@ -223,8 +239,9 @@
         { id: 'show', name: 'Show', emoji: '🎭', desc: 'Stage shows and entertainment.' },
       ];
 
-      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:8 };
+      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:10 };
 
+      // Elements
       const els = {
         palette: document.getElementById('palette'), daysGrid: document.getElementById('daysGrid'), hotelSelect: document.getElementById('hotelSelect'), hotelCustom: document.getElementById('hotelCustom'), startDate: document.getElementById('startDate'), numDays: document.getElementById('numDays'), btnGenerate: document.getElementById('btnGenerate'), btnSave: document.getElementById('btnSave'), btnPrint: document.getElementById('btnPrint'), fileLoad: document.getElementById('fileLoad'), btnClear: document.getElementById('btnClear'), btnAutosave: document.getElementById('btnAutosave'), status: document.getElementById('status'), copyModal: document.getElementById('copyModal'), copyClose: document.getElementById('copyClose'), copyDays: document.getElementById('copyDays'), copyApply: document.getElementById('copyApply'), btnReview: document.getElementById('btnReview'),
         rvModal: document.getElementById('reviewModal'), rvTitle: document.getElementById('rvTitle'), rvDate: document.getElementById('rvDate'), rvGrid: document.getElementById('rvGrid'), rvPrev: document.getElementById('rvPrev'), rvNext: document.getElementById('rvNext'), rvClose: document.getElementById('rvClose'), rvFs: document.getElementById('rvFs'),
@@ -235,14 +252,17 @@
       const getHotelValue = () => (els.hotelSelect.value === 'other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
       function statusMsg(msg){ els.status.textContent=msg; if(!msg)return; setTimeout(()=>{ if(els.status.textContent===msg) els.status.textContent=''; }, 2500); }
 
+      // Palette
       function createPalette(){
         const tpl = document.getElementById('tpl-palette-card');
         parks.forEach(p=>{ const node = tpl.content.cloneNode(true); const root = node.querySelector('.palette-item'); root.dataset.id=p.id; root.dataset.name=p.name; root.dataset.emoji=p.emoji; root.dataset.desc=p.desc; root.querySelector('span').textContent=p.emoji; root.querySelector('.font-semibold').textContent=p.name; root.querySelector('.text-11px').textContent=p.desc; els.palette.appendChild(node); });
         new Sortable(els.palette,{ group:{name:'palette',pull:'clone',put:false}, sort:false, animation:150, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true });
       }
 
+      // Build
       function buildEmptyPlan(){ const start=dayjs(els.startDate._flatpickr.selectedDates[0]).startOf('day'); const days=parseInt(els.numDays.value,10)||1; state.hotel=getHotelValue(); state.startDate=start.toISOString(); state.numDays=days; state.days=Array.from({length:days}).map((_,i)=>({ dateISO:start.add(i,'day').toISOString(), slots:{morning:[],afternoon:[],evening:[]}, flags:{earlyEntry:false,extendedHours:false}, feel:{morning:null,afternoon:null,evening:null} })); }
 
+      // Render
       function renderPlan(){
         while (sortables.length) { try { sortables.pop().destroy(); } catch {} }
         els.daysGrid.innerHTML='';
@@ -277,16 +297,11 @@
         updateCounts();
       }
 
-      function emojiFromFeel(val){
-        if(!val) return '';
-        if(val==='happy') return '😀';
-        if(val==='sad') return '😞';
-        if(val==='not_sure' || val==='not sure') return '🤔';
-        return '🤔';
-      }
+      // Utilities
+      function emojiFromFeel(val){ if(!val) return ''; if(val==='happy') return '😀'; if(val==='sad') return '😞'; if(val==='not_sure' || val==='not sure') return '🤔'; return '🤔'; }
       function setFeel(dayIndex, period, val){ state.days[dayIndex].feel = state.days[dayIndex].feel || {morning:null,afternoon:null,evening:null}; state.days[dayIndex].feel[period]=val; renderPlan(); maybeAutosave(); }
 
-      function renderItem(item){ const div=document.createElement('div'); div.className='item flex items-center gap-2 rounded-lg px-2 py-1 bg-white/10 border border-white/20 mt-1'; div.dataset.id=item.id; div.dataset.name=item.name; div.dataset.emoji=item.emoji; div.innerHTML=`<span class="w-6 h-6 grid place-items-center rounded bg-white/20">${item.emoji}</span><span class="text-sm flex-1">${item.name}</span><button title="Remove" class="btn-remove rounded-md px-2 py-1 bg-white/10 hover:bg-white/20">×</button>`; div.querySelector('.btn-remove').addEventListener('click',()=>{ div.remove(); captureStateFromDOM(); maybeAutosave(); updateCounts(); }); return div; }
+      function renderItem(item){ const div=document.createElement('div'); div.className='item flex items-center gap-2 rounded-lg px-2 py-1 bg-white/10 border border-white/20 mt-1'; div.dataset.id=item.id; div.dataset.name=item.name; div.dataset.emoji=item.emoji; div.innerHTML='<span class="w-6 h-6 grid place-items-center rounded bg-white/20">'+item.emoji+'</span><span class="text-sm flex-1">'+item.name+'</span><button title="Remove" class="btn-remove rounded-md px-2 py-1 bg-white/10 hover:bg-white/20">×</button>'; div.querySelector('.btn-remove').addEventListener('click',()=>{ div.remove(); captureStateFromDOM(); maybeAutosave(); updateCounts(); }); return div; }
 
       function setupSlotSortable(slotEl){ const inst = new Sortable(slotEl,{ group:{name:'itinerary',pull:true,put:['itinerary','palette']}, sort:true, animation:200, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true, emptyInsertThreshold:8, onAdd:(evt)=>{ if(evt.from===els.palette){ const item={ id:evt.item.dataset.id, name:evt.item.dataset.name, emoji:evt.item.dataset.emoji }; evt.item.replaceWith(renderItem(item)); } captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onUpdate:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onRemove:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); } }); sortables.push(inst); }
 
@@ -295,9 +310,11 @@
       function updateCounts(){ const counts={}; state.days.forEach(d=>{ ['morning','afternoon','evening'].forEach(p=>{ d.slots[p].forEach(it=>{ counts[it.id]=(counts[it.id]||0)+1; }); }); }); [...els.palette.querySelectorAll('.palette-item')].forEach(el=>{ const id=el.dataset.id; const n=counts[id]||0; const badge=el.querySelector('.count-badge'); if(!badge) return; if(n>0){ badge.textContent = n>99? '99+' : String(n); badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); } }); }
 
       // Copy Day modal
-      let copySourceIndex=null; function openCopyModal(srcIndex){ copySourceIndex=srcIndex; els.copyDays.innerHTML=''; state.days.forEach((d,i)=>{ if(i===srcIndex) return; const btn=document.createElement('button'); btn.className='rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20'; btn.textContent=`Day ${i+1} – ${dayjs(d.dateISO).format('ddd D MMM')}`; btn.dataset.index=i; btn.dataset.active='false'; btn.addEventListener('click',()=>{ const a=btn.dataset.active==='true'; btn.dataset.active=(!a).toString(); btn.classList.toggle('ring-2'); btn.classList.toggle('ring-aurora-500'); }); els.copyDays.appendChild(btn); }); els.copyModal.showModal(); }
-      els.copyApply.addEventListener('click',()=>{ const targets=[...els.copyDays.querySelectorAll('button')].filter(b=>b.dataset.active==='true').map(b=>parseInt(b.dataset.index,10)); if(copySourceIndex==null||targets.length===0){ els.copyModal.close(); return; } const src=state.days[copySourceIndex]; targets.forEach(idx=>{ state.days[idx].slots=JSON.parse(JSON.stringify(src.slots)); state.days[idx].flags=JSON.parse(JSON.stringify(src.flags)); state.days[idx].feel=JSON.parse(JSON.stringify(src.feel)); }); renderPlan(); maybeAutosave(); els.copyModal.close(); statusMsg('Copied plan to selected days.'); });
-      els.copyClose.addEventListener('click',()=>els.copyModal.close());
+      let copySourceIndex=null; function openCopyModal(srcIndex){ copySourceIndex=srcIndex; els.copyDays.innerHTML=''; state.days.forEach((d,i)=>{ if(i===srcIndex) return; const btn=document.createElement('button'); btn.className='rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20'; btn.textContent='Day '+(i+1)+' – '+dayjs(d.dateISO).format('ddd D MMM'); btn.dataset.index=i; btn.dataset.active='false'; btn.addEventListener('click',()=>{ const a=btn.dataset.active==='true'; btn.dataset.active=(!a).toString(); btn.classList.toggle('ring-2'); btn.classList.toggle('ring-aurora-500'); }); els.copyDays.appendChild(btn); }); els.copyModal.showModal(); }
+      if (els.copyApply) {
+        els.copyApply.addEventListener('click',()=>{ const targets=[...els.copyDays.querySelectorAll('button')].filter(b=>b.dataset.active==='true').map(b=>parseInt(b.dataset.index,10)); if(copySourceIndex==null||targets.length===0){ els.copyModal.close(); return; } const src=state.days[copySourceIndex]; targets.forEach(idx=>{ state.days[idx].slots=JSON.parse(JSON.stringify(src.slots)); state.days[idx].flags=JSON.parse(JSON.stringify(src.flags)); state.days[idx].feel=JSON.parse(JSON.stringify(src.feel)); }); renderPlan(); maybeAutosave(); els.copyModal.close(); statusMsg('Copied plan to selected days.'); });
+      }
+      document.getElementById('copyClose')?.addEventListener('click',()=>els.copyModal.close());
 
       // Review modal
       let rvIndex = 0;
@@ -306,41 +323,27 @@
       function rvKeys(e){ if(e.key==='Escape') closeReview(); if(e.key==='ArrowLeft') { rvPrev(); } if(e.key==='ArrowRight') { rvNext(); } }
       function rvPrev(){ rvIndex = (rvIndex-1+state.days.length)%state.days.length; renderReview(); }
       function rvNext(){ rvIndex = (rvIndex+1)%state.days.length; renderReview(); }
-      function renderReview(){ const d=state.days[rvIndex]; els.rvTitle.textContent = `Day ${rvIndex+1} — ${dayjs(d.dateISO).format('dddd')}`; els.rvDate.textContent = fmt(d.dateISO); els.rvGrid.innerHTML=''; ['morning','afternoon','evening'].forEach(period=>{ const wrap=document.createElement('div'); wrap.className='glass rounded-2xl p-3'; wrap.innerHTML = `<div class="flex items-center justify-between mb-2"><div class="font-semibold capitalize">${period}</div><div class="text-sm text-slate-300">${badgeFromFlags(period,d.flags)}</div></div>` + slotSummaryHTML(d.slots[period]) + emojiPickerHTML(d.feel?.[period]); els.rvGrid.appendChild(wrap); const picker=wrap.querySelector('.emoji-picker'); picker.querySelectorAll('button[data-val]').forEach(btn=>{ btn.addEventListener('click',()=>{ const v=btn.dataset.val; setFeel(rvIndex, period, v); renderReview(); }); }); picker.querySelector('.btn-clear').addEventListener('click',()=>{ setFeel(rvIndex, period, null); renderReview(); }); }); }
-      function badgeFromFlags(period, flags){ if(period==='morning' && flags?.earlyEntry) return 'Early Entry'; if(period==='evening' && flags?.extendedHours) return 'Extended Hours'; return '&nbsp;'; }
-      function slotSummaryHTML(items){ if(!items || !items.length) return '<div class="text-sm text-slate-300 italic">(No items)</div>'; return `<ul class="text-sm space-y-1">${items.map(i=>`<li class="flex items-center gap-2"><span>${i.emoji}</span><span>${i.name}</span></li>`).join('')}</ul>`; }
-      function emojiPickerHTML(cur){
-        const options = [
-          { key:'happy', label:'😀 Happy' },
-          { key:'not_sure', label:'🤔 Not sure' },
-          { key:'sad', label:'😞 Sad' },
-        ];
-        return `<div class="emoji-picker mt-3 flex items-center gap-2">
-          <span class="text-sm text-slate-300">Your mood:</span>
-          ${options.map(o=>`<button data-val="${o.key}" class="rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 ${cur===o.key?'ring-2 ring-aurora-500':''}">${o.label}</button>`).join('')}
-          <button class="btn-clear rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear</button>
-        </div>`;
-      }" class="rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 ${cur===mapFeelKey(k)?'ring-2 ring-aurora-500':''}">${k==='happy'?'😀 Happy':k==='sad'?'😞 Sad':'🤔 Not sure'}</button>`).join('')}<button class="btn-clear rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear</button></div>`; }
-      function mapFeelKey(k){ return k==='not_sure'?'not_sure':k; }
+      function renderReview(){ const d=state.days[rvIndex]; els.rvTitle.textContent = 'Day '+(rvIndex+1)+' — '+dayjs(d.dateISO).format('dddd'); els.rvDate.textContent = fmt(d.dateISO); els.rvGrid.innerHTML=''; ['morning','afternoon','evening'].forEach(period=>{ const wrap=document.createElement('div'); wrap.className='glass rounded-2xl p-3'; var header='<div class="flex items-center justify-between mb-2"><div class="font-semibold capitalize">'+period+'</div><div class="text-sm text-slate-300">'+badgeFromFlags(period,d.flags)+'</div></div>'; var summary=slotSummaryHTML(d.slots[period]); var picker=emojiPickerHTML(d.feel?.[period]); wrap.innerHTML = header + summary + picker; els.rvGrid.appendChild(wrap); const pickerEl=wrap.querySelector('.emoji-picker'); pickerEl.querySelectorAll('button[data-val]').forEach(btn=>{ btn.addEventListener('click',()=>{ const v=btn.dataset.val; setFeel(rvIndex, period, v); renderReview(); }); }); pickerEl.querySelector('.btn-clear').addEventListener('click',()=>{ setFeel(rvIndex, period, null); renderReview(); }); }); lucide.createIcons(); }
+      function badgeFromFlags(period, flags){ if(period==='morning' && flags?.earlyEntry) return 'Early Entry'; if(period==='evening' && flags?.extendedHours) return 'Extended Hours'; return ' '; }
+      function slotSummaryHTML(items){ if(!items || !items.length) return '<div class="text-sm text-slate-300 italic">(No items)</div>'; return '<ul class="text-sm space-y-1">'+items.map(i=>'<li class="flex items-center gap-2"><span>'+i.emoji+'</span><span>'+i.name+'</span></li>').join('')+'</ul>'; }
+      function emojiPickerHTML(cur){ const options=[ {key:'happy',label:'😀 Happy'},{key:'not_sure',label:'🤔 Not sure'},{key:'sad',label:'😞 Sad'} ]; return '<div class="emoji-picker mt-3 flex items-center gap-2"><span class="text-sm text-slate-300">Your mood:</span>'+ options.map(o=>'<button data-val="'+o.key+'" class="rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 '+(cur===o.key?'ring-2 ring-aurora-500':'')+'">'+o.label+'</button>').join('') + '<button class="btn-clear rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear</button></div>'; }
 
+      // Header review button
       els.btnReview.addEventListener('click',()=>openReview(0));
       els.rvPrev.addEventListener('click',rvPrev);
       els.rvNext.addEventListener('click',rvNext);
       els.rvClose.addEventListener('click',closeReview);
-      els.rvFs.addEventListener('click', async ()=>{
-        try{
-          if(!document.fullscreenElement){ await (els.rvModal.requestFullscreen?.call(els.rvModal) || document.documentElement.requestFullscreen()); }
-          else { await document.exitFullscreen(); }
-        }catch{}
-      });
+      els.rvFs.addEventListener('click', async ()=>{ try{ if(!document.fullscreenElement){ await (els.rvModal.requestFullscreen?.call(els.rvModal) || document.documentElement.requestFullscreen()); } else { await document.exitFullscreen(); } }catch{} });
 
+      // Save / Load
       function downloadJSON(filename,data){ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url); }
-      function savePlan(){ captureStateFromDOM(); const payload={...state, savedAt:new Date().toISOString()}; const start=state.startDate?dayjs(state.startDate).format('YYYYMMDD'):dayjs().format('YYYYMMDD'); downloadJSON(`disney-holiday-${start}.json`,payload); statusMsg('Plan downloaded as JSON.'); }
+      function savePlan(){ captureStateFromDOM(); const payload={...state, savedAt:new Date().toISOString()}; const start=state.startDate?dayjs(state.startDate).format('YYYYMMDD'):dayjs().format('YYYYMMDD'); downloadJSON('disney-holiday-'+start+'.json',payload); statusMsg('Plan downloaded as JSON.'); }
       function loadPlan(obj){ if(!obj||!obj.days){ alert('That file does not look like a plan.'); return; } obj.days=obj.days.map(d=>({ ...d, flags: d.flags || {earlyEntry:false,extendedHours:false}, feel: d.feel || {morning:null,afternoon:null,evening:null} })); Object.assign(state,obj); els.numDays.value=state.numDays; els.hotelCustom.value=(obj.hotel && ![...els.hotelSelect.options].some(o=>o.value===obj.hotel))? obj.hotel : ''; if([...els.hotelSelect.options].some(o=>o.value===obj.hotel)){ els.hotelSelect.value=obj.hotel; } else { els.hotelSelect.value='other'; els.hotelCustom.classList.remove('hidden'); } if(state.startDate){ els.startDate._flatpickr.setDate(dayjs(state.startDate).toDate(),true); } renderPlan(); statusMsg('Plan loaded.'); }
 
       const maybeAutosave=()=>{ if(!state.autosave) return; localStorage.setItem('magical-disney-plan', JSON.stringify(state)); };
       function restoreAutosave(){ const raw=localStorage.getItem('magical-disney-plan'); if(!raw) return; try{ const obj=JSON.parse(raw); loadPlan(obj); }catch{} }
 
+      // Events
       els.btnGenerate.addEventListener('click',()=>{ if(!els.startDate._flatpickr.selectedDates[0]){ alert('Please pick a start date.'); return; } buildEmptyPlan(); renderPlan(); maybeAutosave(); });
       els.btnSave.addEventListener('click', savePlan);
       els.fileLoad.addEventListener('change',(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ loadPlan(JSON.parse(r.result)); }catch{ alert('Could not read that plan file.'); } }; r.readAsText(f); e.target.value=''; });
@@ -351,6 +354,7 @@
       function toggleHotelCustomVisibility(){ if(els.hotelSelect.value==='other'){ els.hotelCustom.classList.remove('hidden'); } else { els.hotelCustom.classList.add('hidden'); } }
       els.hotelSelect.addEventListener('change',()=>{ toggleHotelCustomVisibility(); captureStateFromDOM(); maybeAutosave(); });
 
+      // Init
       createPalette();
       flatpickr(els.startDate,{ dateFormat:'Y-m-d', minDate:'today' });
       toggleHotelCustomVisibility();
@@ -359,9 +363,15 @@
       lucide.createIcons();
       updateCounts();
 
+      // Simple runtime tests (console)
+      console.groupCollapsed('Self-tests');
+      console.assert(!!document.getElementById('copyApply'), 'copyApply should exist');
+      console.assert(typeof openCopyModal === 'function', 'openCopyModal should be defined');
+      console.groupEnd();
+
       // Fairy dust
       const colours=['#a78bfa','#60a5fa','#34d399','#f472b6','#fde68a'];
-      let lastT=0; window.addEventListener('pointermove',(e)=>{ const now=performance.now(); if(now-lastT<18) return; lastT=now; const s=document.createElement('span'); s.className='fairy'; s.textContent=Math.random()<0.5?'✦':'✧'; s.style.left=(e.clientX-2)+'px'; s.style.top=(e.clientY-2)+'px'; const dx=((Math.random()-0.5)*40)+'px'; const dy=(20+Math.random()*40)+'px'; s.style.setProperty('--dx',dx); s.style.setProperty('--dy',dy); s.style.color=colours[(Math.random()*colours.length)|0]; s.style.opacity='0.9'; const dur=600+Math.random()*600; s.style.animation=`drift ${dur}ms ease-out forwards`; document.body.appendChild(s); s.addEventListener('animationend',()=>s.remove()); },{passive:true});
+      let lastT=0; window.addEventListener('pointermove',(e)=>{ const now=performance.now(); if(now-lastT<18) return; lastT=now; const s=document.createElement('span'); s.className='fairy'; s.textContent=Math.random()<0.5?'✦':'✧'; s.style.left=(e.clientX-2)+'px'; s.style.top=(e.clientY-2)+'px'; const dx=((Math.random()-0.5)*40)+'px'; const dy=(20+Math.random()*40)+'px'; s.style.setProperty('--dx',dx); s.style.setProperty('--dy',dy); s.style.color=colours[(Math.random()*colours.length)|0]; s.style.opacity='0.9'; const dur=600+Math.random()*600; s.style.animation='drift '+dur+'ms ease-out forwards'; document.body.appendChild(s); s.addEventListener('animationend',()=>s.remove()); },{passive:true});
     })();
   </script>
 </body>
