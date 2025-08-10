@@ -65,9 +65,7 @@
   <!-- Day.js for date maths -->
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/customParseFormat.js"></script>
-  <script>
-    dayjs.extend(window.dayjs_plugin_customParseFormat);
-  </script>
+  <script>dayjs.extend(window.dayjs_plugin_customParseFormat);</script>
 
   <!-- SortableJS for drag & drop -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
@@ -76,128 +74,87 @@
   <script src="https://cdn.jsdelivr.net/npm/tsparticles@3/tsparticles.bundle.min.js"></script>
 
   <style>
-    /* Magical gradient background */
-    body {
-      background: radial-gradient(1200px 800px at 10% 10%, #3b0764 0%, #1e1b4b 45%, #0b1026 100%) fixed;
-      color: #f8fafc;
-    }
-    /* Card backdrop blur */
-    .glass {
-      background: rgba(255,255,255,0.06);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.15);
-    }
-    /* Print styles */
-    @media print {
-      .no-print { display: none !important; }
-      body { background: white; color: black; }
-      .print-wrap { box-shadow: none !important; background: white !important; border: none !important; }
-      .day-card { break-inside: avoid; border: 1px solid #ccc !important; }
-    }
+    body { background: radial-gradient(1200px 800px at 10% 10%, #3b0764 0%, #1e1b4b 45%, #0b1026 100%) fixed; color: #f8fafc; }
+    .glass { background: rgba(255,255,255,0.06); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); }
+    @media print { .no-print{display:none!important} body{background:white;color:black} .print-wrap{box-shadow:none!important;background:white!important;border:none!important} .day-card{break-inside:avoid;border:1px solid #ccc!important} }
+    .sparkle:after { content:'✦'; position:absolute; inset:-10px auto auto -10px; opacity:0; pointer-events:none; animation:sparkle 2s ease-in-out infinite; }
+    ::-webkit-scrollbar { height: 10px; width: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 9999px; } ::-webkit-scrollbar-track { background: rgba(255,255,255,.06); }
 
-    /* Sparkle cursor */
-    .sparkle:after {
-      content: '✦';
-      position: absolute; inset: -10px auto auto -10px;
-      opacity: 0; pointer-events: none;
-      animation: sparkle 2s ease-in-out infinite;
-    }
-
-    /* Make scrollbars subtle to match theme */
-    ::-webkit-scrollbar { height: 10px; width: 10px; }
-    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 9999px; }
-    ::-webkit-scrollbar-track { background: rgba(255,255,255,.06); }
+    /* Fairy trail */
+    .fairy { position: fixed; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; font-size: 10px; filter: drop-shadow(0 0 6px rgba(255,255,255,.6)); }
+    @keyframes drift { to { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
   </style>
 </head>
 <body class="font-display min-h-screen">
   <!-- Sparkly particle background -->
   <div id="tsparticles" class="fixed inset-0 -z-10"></div>
 
-  <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
-          ✨ Magical Disney World Holiday Planner
-        </h1>
-        <p class="text-slate-300 mt-1">Plan hotels, dates and day-by-day parks with morning/afternoon/evening allocations. Save, load and print your itinerary.</p>
-      </div>
+  <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">✨ Magical Disney World Holiday Planner</h1>
       <div class="flex gap-2 no-print">
-        <button id="btnPrint" class="sparkle relative inline-flex items-center gap-2 rounded-2xl px-4 py-2 bg-aurora-500 hover:bg-aurora-600 shadow-glow transition">
-          <i data-lucide="printer" class="w-4 h-4"></i><span>Print Itinerary</span>
-        </button>
-        <button id="btnSave" class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 bg-emerald-500 hover:bg-emerald-600 shadow-glow transition">
-          <i data-lucide="download" class="w-4 h-4"></i><span>Save Plan</span>
-        </button>
-        <label class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 bg-sky-500 hover:bg-sky-600 shadow-glow transition cursor-pointer">
-          <i data-lucide="upload" class="w-4 h-4"></i><span>Load Plan</span>
-          <input id="fileLoad" type="file" accept="application/json" class="hidden" />
-        </label>
+        <button id="btnPrint" class="sparkle relative inline-flex items-center gap-2 rounded-2xl px-3 py-2 bg-aurora-500 hover:bg-aurora-600 shadow-glow transition" title="Print itinerary"><i data-lucide="printer" class="w-4 h-4"></i><span class="hidden sm:inline">Print</span></button>
+        <button id="btnSave" class="inline-flex items-center gap-2 rounded-2xl px-3 py-2 bg-emerald-500 hover:bg-emerald-600 shadow-glow transition" title="Save plan as JSON"><i data-lucide="download" class="w-4 h-4"></i><span class="hidden sm:inline">Save</span></button>
+        <label class="inline-flex items-center gap-2 rounded-2xl px-3 py-2 bg-sky-500 hover:bg-sky-600 shadow-glow transition cursor-pointer" title="Load plan from JSON"><i data-lucide="upload" class="w-4 h-4"></i><span class="hidden sm:inline">Load</span><input id="fileLoad" type="file" accept="application/json" class="hidden" /></label>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 print-wrap">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 print-wrap">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Left: Palette (sticky) -->
       <aside class="lg:col-span-4 no-print">
-        <div class="glass rounded-3xl p-4 sm:p-6 lg:sticky lg:top-6 max-h-[calc(100vh-8rem)] overflow-auto">
-          <h2 class="text-lg font-semibold mb-2">Activities & Parks</h2>
-          <p class="text-sm text-slate-300 mb-4">Drag items into a day's Morning / Afternoon / Evening. Use the toggles on each day for Early Entry and Extended Hours.</p>
-          <div id="palette" class="grid sm:grid-cols-2 lg:grid-cols-1 gap-3"></div>
+        <div class="glass rounded-3xl p-4 lg:sticky lg:top-4 max-h-[calc(100vh-6rem)] overflow-auto">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-base font-semibold">Activities & Parks</h2>
+            <span class="text-xs text-slate-300">Drag to add</span>
+          </div>
+          <div id="palette" class="grid sm:grid-cols-2 lg:grid-cols-1 gap-2"></div>
         </div>
       </aside>
 
       <!-- Right: Controls + Itinerary -->
-      <section class="lg:col-span-8 space-y-6">
-        <section class="glass rounded-3xl p-4 sm:p-6">
-          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-end">
-            <div class="lg:col-span-2">
-              <label class="block text-sm text-slate-200 mb-1">Hotel</label>
-              <div class="flex gap-2 items-center">
-                <select id="hotelSelect" class="w-1/2 flex-1 rounded-xl bg-white/10 text-white p-2 border border-white/20">
-                  <option value="Disney's Grand Floridian Resort & Spa">Disney's Grand Floridian Resort & Spa</option>
-                  <option value="Disney's Polynesian Village Resort">Disney's Polynesian Village Resort</option>
-                  <option value="Disney's Contemporary Resort">Disney's Contemporary Resort</option>
-                  <option value="Disney's Animal Kingdom Lodge">Disney's Animal Kingdom Lodge</option>
-                  <option value="Disney's Beach Club Resort">Disney's Beach Club Resort</option>
-                  <option value="Disney's Yacht Club Resort">Disney's Yacht Club Resort</option>
-                  <option value="Disney's Wilderness Lodge">Disney's Wilderness Lodge</option>
-                  <option value="Disney's Caribbean Beach Resort">Disney's Caribbean Beach Resort</option>
-                  <option value="Disney's Coronado Springs Resort">Disney's Coronado Springs Resort</option>
-                  <option value="Disney's Port Orleans Resort – French Quarter">Disney's Port Orleans Resort – French Quarter</option>
-                  <option value="Disney's Pop Century Resort">Disney's Pop Century Resort</option>
-                  <option value="Disney's All-Star Movies Resort">Disney's All-Star Movies Resort</option>
-                  <option value="Swan & Dolphin">Swan & Dolphin</option>
-                  <option value="other">Other (type below)</option>
-                </select>
-                <input id="hotelCustom" type="text" placeholder="Custom hotel name" class="hidden w-1/2 rounded-xl bg-white/10 text-white p-2 border border-white/20" />
-              </div>
+      <section class="lg:col-span-8 space-y-4">
+        <section class="glass rounded-3xl p-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+            <div class="md:col-span-5 flex items-center gap-2">
+              <label for="hotelSelect" class="text-sm shrink-0">Hotel</label>
+              <select id="hotelSelect" class="flex-1 rounded-xl bg-white/10 text-white p-2 border border-white/20 min-w-[160px]">
+                <option value="Disney's Grand Floridian Resort & Spa">Disney's Grand Floridian Resort & Spa</option>
+                <option value="Disney's Polynesian Village Resort">Disney's Polynesian Village Resort</option>
+                <option value="Disney's Contemporary Resort">Disney's Contemporary Resort</option>
+                <option value="Disney's Animal Kingdom Lodge">Disney's Animal Kingdom Lodge</option>
+                <option value="Disney's Beach Club Resort">Disney's Beach Club Resort</option>
+                <option value="Disney's Yacht Club Resort">Disney's Yacht Club Resort</option>
+                <option value="Disney's Wilderness Lodge">Disney's Wilderness Lodge</option>
+                <option value="Disney's Caribbean Beach Resort">Disney's Caribbean Beach Resort</option>
+                <option value="Disney's Coronado Springs Resort">Disney's Coronado Springs Resort</option>
+                <option value="Disney's Port Orleans Resort – French Quarter">Disney's Port Orleans Resort – French Quarter</option>
+                <option value="Disney's Pop Century Resort">Disney's Pop Century Resort</option>
+                <option value="Disney's All-Star Movies Resort">Disney's All-Star Movies Resort</option>
+                <option value="Swan & Dolphin">Swan & Dolphin</option>
+                <option value="other">Other (type below)</option>
+              </select>
+              <input id="hotelCustom" type="text" placeholder="Custom hotel" class="hidden flex-1 rounded-xl bg-white/10 text-white p-2 border border-white/20" />
             </div>
-
-            <div>
-              <label class="block text-sm text-slate-200 mb-1">Start Date</label>
-              <input id="startDate" class="w-full rounded-xl bg-white/10 text-white p-2 border border-white/20" placeholder="Select a date" />
+            <div class="md:col-span-4 flex items-center gap-2">
+              <label for="startDate" class="text-sm shrink-0">Start</label>
+              <input id="startDate" class="flex-1 rounded-xl bg-white/10 text-white p-2 border border-white/20 min-w-[140px]" placeholder="Select" />
+              <label for="numDays" class="text-sm shrink-0">Days</label>
+              <input id="numDays" type="number" min="1" value="7" class="w-20 rounded-xl bg-white/10 text-white p-2 border border-white/20" />
             </div>
-
-            <div>
-              <label class="block text-sm text-slate-200 mb-1">Number of Days</label>
-              <input id="numDays" type="number" min="1" value="7" class="w-full rounded-xl bg-white/10 text-white p-2 border border-white/20" />
-            </div>
-
-            <div>
-              <button id="btnGenerate" class="w-full rounded-2xl px-4 py-3 bg-aurora-600 hover:bg-aurora-700 shadow-glow transition font-semibold">Generate Trip</button>
+            <div class="md:col-span-3 flex justify-end">
+              <button id="btnGenerate" class="rounded-2xl px-4 py-2 bg-aurora-600 hover:bg-aurora-700 shadow-glow transition font-semibold w-full md:w-auto">Generate</button>
             </div>
           </div>
         </section>
 
-        <section class="grid grid-cols-1 gap-4" id="daysGrid"></section>
+        <section class="grid grid-cols-1 gap-3" id="daysGrid"></section>
 
-        <!-- Footer actions -->
         <div class="flex flex-wrap gap-2 no-print">
-          <button id="btnClear" class="rounded-2xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear All</button>
-          <button id="btnAutosave" class="rounded-2xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Toggle Autosave</button>
-          <span id="status" class="text-slate-300 text-sm ml-2"></span>
+          <button id="btnClear" class="rounded-2xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-sm">Clear All</button>
+          <button id="btnAutosave" class="rounded-2xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-sm">Toggle Autosave</button>
+          <span id="status" class="text-slate-300 text-xs ml-2"></span>
         </div>
       </section>
     </div>
@@ -207,9 +164,9 @@
   <template id="tpl-palette-card">
     <div class="palette-item relative select-none flex items-center gap-2 rounded-xl px-3 py-2 bg-white/10 border border-white/20">
       <span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg bg-white/20"></span>
-      <div class="flex-1">
-        <div class="font-semibold"></div>
-        <div class="text-xs text-slate-300"></div>
+      <div class="flex-1 min-w-0">
+        <div class="font-semibold leading-tight truncate"></div>
+        <div class="text-[11px] text-slate-300 truncate"></div>
       </div>
       <span class="count-badge hidden absolute -top-2 -right-2 rounded-full bg-emerald-500 text-white text-xs px-2 min-w-[1.5rem] h-6 grid place-items-center font-bold shadow-glow"></span>
       <i data-lucide="grip" class="w-4 h-4 opacity-60"></i>
@@ -217,36 +174,32 @@
   </template>
 
   <template id="tpl-day-card">
-    <div class="day-card glass rounded-3xl p-4" data-date="">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div>
-          <div class="text-sm text-slate-300">Day <span class="day-number"></span> • <span class="day-weekday"></span></div>
-          <div class="text-xl font-bold"><span class="day-date"></span></div>
+    <div class="day-card glass rounded-2xl p-3" data-date="">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="leading-tight">
+          <div class="text-[12px] text-slate-300">Day <span class="day-number"></span> • <span class="day-weekday"></span></div>
+          <div class="text-lg font-bold"><span class="day-date"></span></div>
         </div>
-        <button class="btn-copy-day text-xs rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Copy to…</button>
+        <button class="btn-copy-day rounded-xl p-2 bg-white/10 hover:bg-white/20 border border-white/20" title="Copy to other days"><i data-lucide="copy" class="w-4 h-4"></i></button>
       </div>
-      <div class="grid sm:grid-cols-3 gap-3">
+      <div class="grid sm:grid-cols-3 gap-2">
         <div>
-          <div class="flex items-center justify-between text-sm mb-1">
+          <div class="flex items-center justify-between text-[12px] mb-1">
             <span>Morning</span>
-            <label class="inline-flex items-center gap-1 text-xs opacity-90">
-              <input type="checkbox" class="toggle-early-entry" /> Early Entry
-            </label>
+            <label class="inline-flex items-center gap-1 opacity-90"><input type="checkbox" class="toggle-early-entry" /><span>Early Entry</span></label>
           </div>
-          <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="morning"></div>
+          <div class="slot min-h-[56px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="morning"></div>
         </div>
         <div>
-          <div class="text-sm mb-1">Afternoon</div>
-          <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="afternoon"></div>
+          <div class="text-[12px] mb-1">Afternoon</div>
+          <div class="slot min-h-[56px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="afternoon"></div>
         </div>
         <div>
-          <div class="flex items-center justify-between text-sm mb-1">
+          <div class="flex items-center justify-between text-[12px] mb-1">
             <span>Evening</span>
-            <label class="inline-flex items-center gap-1 text-xs opacity-90">
-              <input type="checkbox" class="toggle-extended-hours" /> Extended Hours
-            </label>
+            <label class="inline-flex items-center gap-1 opacity-90"><input type="checkbox" class="toggle-extended-hours" /><span>Extended Hours</span></label>
           </div>
-          <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="evening"></div>
+          <div class="slot min-h-[56px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="evening"></div>
         </div>
       </div>
     </div>
@@ -267,27 +220,11 @@
   </dialog>
 
   <script>
-    // Wrap all app logic in an IIFE so no variables leak to the global scope.
     (() => {
       // ---------- Sparkly background with tsParticles ----------
       (async () => {
         const engine = window.tsParticles;
-        await engine.load({
-          id: 'tsparticles',
-          options: {
-            background: { color: 'transparent' },
-            fullScreen: { enable: false },
-            particles: {
-              number: { value: 60 },
-              color: { value: ['#a78bfa', '#f472b6', '#60a5fa', '#34d399'] },
-              shape: { type: 'star' },
-              opacity: { value: 0.6 },
-              size: { value: { min: 1, max: 2.8 } },
-              move: { enable: true, speed: 0.4, direction: 'none', random: true },
-            },
-            interactivity: { events: { onHover: { enable: true, mode: 'repulse' } }, modes: { repulse: { distance: 60 } } }
-          }
-        });
+        await engine.load({ id:'tsparticles', options:{ background:{color:'transparent'}, fullScreen:{enable:false}, particles:{ number:{value:50}, color:{value:['#a78bfa','#f472b6','#60a5fa','#34d399']}, shape:{type:'star'}, opacity:{value:0.55}, size:{value:{min:1,max:2.6}}, move:{enable:true,speed:0.35,random:true} }, interactivity:{ events:{ onHover:{enable:true,mode:'repulse'}}, modes:{ repulse:{distance:60} } } } });
       })();
 
       // ---------- App State ----------
@@ -301,7 +238,6 @@
         { id: 'disney-springs', name: 'Disney Springs Day', emoji: '🛍️', desc: 'Shopping, dining & shows.' },
         { id: 'pool-day', name: 'Pool Day', emoji: '🏊', desc: 'Relax and recharge by the pool.' },
         { id: 'day-out', name: 'Day Out', emoji: '🚗', desc: 'Explore beyond the parks.' },
-        // General activities
         { id: 'travel', name: 'Travel', emoji: '✈️', desc: 'Flights or transfers.' },
         { id: 'fireworks', name: 'Fireworks', emoji: '🎆', desc: 'Night-time spectacular.' },
         { id: 'rest', name: 'Rest', emoji: '🛌', desc: 'Relax and recharge.' },
@@ -309,406 +245,93 @@
         { id: 'show', name: 'Show', emoji: '🎭', desc: 'Stage shows and entertainment.' },
       ];
 
-      const state = {
-        hotel: '',
-        startDate: '', // ISO
-        numDays: 7,
-        days: [], // [{dateISO, slots, flags}]
-        autosave: true,
-        version: 5,
-      };
+      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:6 };
 
       const els = {
-        palette: document.getElementById('palette'),
-        daysGrid: document.getElementById('daysGrid'),
-        hotelSelect: document.getElementById('hotelSelect'),
-        hotelCustom: document.getElementById('hotelCustom'),
-        startDate: document.getElementById('startDate'),
-        numDays: document.getElementById('numDays'),
-        btnGenerate: document.getElementById('btnGenerate'),
-        btnSave: document.getElementById('btnSave'),
-        btnPrint: document.getElementById('btnPrint'),
-        fileLoad: document.getElementById('fileLoad'),
-        btnClear: document.getElementById('btnClear'),
-        btnAutosave: document.getElementById('btnAutosave'),
-        status: document.getElementById('status'),
-        copyModal: document.getElementById('copyModal'),
-        copyClose: document.getElementById('copyClose'),
-        copyDays: document.getElementById('copyDays'),
-        copyApply: document.getElementById('copyApply'),
+        palette: document.getElementById('palette'), daysGrid: document.getElementById('daysGrid'), hotelSelect: document.getElementById('hotelSelect'), hotelCustom: document.getElementById('hotelCustom'), startDate: document.getElementById('startDate'), numDays: document.getElementById('numDays'), btnGenerate: document.getElementById('btnGenerate'), btnSave: document.getElementById('btnSave'), btnPrint: document.getElementById('btnPrint'), fileLoad: document.getElementById('fileLoad'), btnClear: document.getElementById('btnClear'), btnAutosave: document.getElementById('btnAutosave'), status: document.getElementById('status'), copyModal: document.getElementById('copyModal'), copyClose: document.getElementById('copyClose'), copyDays: document.getElementById('copyDays'), copyApply: document.getElementById('copyApply'),
       };
 
-      // ---------- Helpers ----------
       const fmt = (iso) => dayjs(iso).format('ddd, D MMM YYYY');
+      const getHotelValue = () => (els.hotelSelect.value === 'other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
+      function statusMsg(msg){ els.status.textContent=msg; if(!msg)return; setTimeout(()=>{ if(els.status.textContent===msg) els.status.textContent=''; }, 2500); }
 
-      function getHotelValue() {
-        return (els.hotelSelect.value === 'other' ? (els.hotelCustom.value || 'Custom Hotel') : els.hotelSelect.value);
-      }
-
-      function statusMsg(msg) {
-        els.status.textContent = msg;
-        if (!msg) return;
-        setTimeout(() => { if (els.status.textContent === msg) els.status.textContent = ''; }, 3000);
-      }
-
-      function createPalette() {
+      function createPalette(){
         const tpl = document.getElementById('tpl-palette-card');
-        parks.forEach(p => {
-          const node = tpl.content.cloneNode(true);
-          const root = node.querySelector('.palette-item');
-          root.dataset.id = p.id;
-          root.dataset.name = p.name;
-          root.dataset.emoji = p.emoji;
-          root.dataset.desc = p.desc;
-          root.querySelector('span').textContent = p.emoji;
-          root.querySelector('.font-semibold').textContent = p.name;
-          root.querySelector('.text-xs').textContent = p.desc;
-          els.palette.appendChild(node);
-        });
-
-        // Palette: clone only, never remove from palette
-        new Sortable(els.palette, {
-          group: { name: 'palette', pull: 'clone', put: false },
-          sort: false,
-          animation: 150,
-          ghostClass: 'opacity-50',
-          forceFallback: true,
-          fallbackOnBody: true,
-        });
+        parks.forEach(p=>{ const node = tpl.content.cloneNode(true); const root = node.querySelector('.palette-item'); root.dataset.id=p.id; root.dataset.name=p.name; root.dataset.emoji=p.emoji; root.dataset.desc=p.desc; root.querySelector('span').textContent=p.emoji; root.querySelector('.font-semibold').textContent=p.name; root.querySelector('.text-[11px]').textContent=p.desc; els.palette.appendChild(node); });
+        new Sortable(els.palette,{ group:{name:'palette',pull:'clone',put:false}, sort:false, animation:150, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true });
       }
 
-      function buildEmptyPlan() {
-        const start = dayjs(els.startDate._flatpickr.selectedDates[0]).startOf('day');
-        const days = parseInt(els.numDays.value, 10) || 1;
-        state.hotel = getHotelValue();
-        state.startDate = start.toISOString();
-        state.numDays = days;
-        state.days = Array.from({ length: days }).map((_, i) => ({
-          dateISO: start.add(i, 'day').toISOString(),
-          slots: { morning: [], afternoon: [], evening: [] },
-          flags: { earlyEntry: false, extendedHours: false },
-        }));
-      }
+      function buildEmptyPlan(){ const start=dayjs(els.startDate._flatpickr.selectedDates[0]).startOf('day'); const days=parseInt(els.numDays.value,10)||1; state.hotel=getHotelValue(); state.startDate=start.toISOString(); state.numDays=days; state.days=Array.from({length:days}).map((_,i)=>({ dateISO:start.add(i,'day').toISOString(), slots:{morning:[],afternoon:[],evening:[]}, flags:{earlyEntry:false,extendedHours:false} })); }
 
-      function renderPlan() {
-        els.daysGrid.innerHTML = '';
-        const tpl = document.getElementById('tpl-day-card');
-
-        state.days.forEach((d, idx) => {
-          const node = tpl.content.cloneNode(true);
-          node.querySelector('.day-number').textContent = idx + 1;
-          node.querySelector('.day-weekday').textContent = dayjs(d.dateISO).format('dddd');
-          node.querySelector('.day-date').textContent = fmt(d.dateISO);
-
-          const card = node.querySelector('.day-card');
-          card.dataset.date = d.dateISO; // keep ISO on DOM for reliability
-
-          // Hook up copy button
-          node.querySelector('.btn-copy-day').addEventListener('click', () => openCopyModal(idx));
-
+      function renderPlan(){
+        els.daysGrid.innerHTML='';
+        const tpl=document.getElementById('tpl-day-card');
+        state.days.forEach((d,idx)=>{
+          const node=tpl.content.cloneNode(true);
+          node.querySelector('.day-number').textContent=idx+1;
+          node.querySelector('.day-weekday').textContent=dayjs(d.dateISO).format('dddd');
+          node.querySelector('.day-date').textContent=fmt(d.dateISO);
+          const card=node.querySelector('.day-card'); card.dataset.date=d.dateISO;
+          node.querySelector('.btn-copy-day').addEventListener('click',()=>openCopyModal(idx));
           els.daysGrid.appendChild(node);
-
-          // After append, find the actual inserted card
-          const inserted = els.daysGrid.lastElementChild;
-          ['morning','afternoon','evening'].forEach(period => {
-            const slotEl = inserted.querySelector(`.slot[data-period="${period}"]`);
-            setupSlotSortable(slotEl);
-
-            // Render existing items
-            d.slots[period].forEach(item => {
-              slotEl.appendChild(renderItem(item));
-            });
-          });
-
-          // Initialise toggles and visual highlights
-          const earlyToggle = inserted.querySelector('.toggle-early-entry');
-          const extendedToggle = inserted.querySelector('.toggle-extended-hours');
-          const morningSlot = inserted.querySelector('.slot[data-period="morning"]');
-          const eveningSlot = inserted.querySelector('.slot[data-period="evening"]');
-
-          earlyToggle.checked = !!(d.flags && d.flags.earlyEntry);
-          extendedToggle.checked = !!(d.flags && d.flags.extendedHours);
-
-          function applyFlags() {
-            morningSlot.classList.toggle('ring-2', earlyToggle.checked);
-            morningSlot.classList.toggle('ring-emerald-400', earlyToggle.checked);
-            eveningSlot.classList.toggle('ring-2', extendedToggle.checked);
-            eveningSlot.classList.toggle('ring-aurora-400', extendedToggle.checked);
-          }
+          const inserted=els.daysGrid.lastElementChild;
+          ['morning','afternoon','evening'].forEach(period=>{ const slotEl=inserted.querySelector(`.slot[data-period="${period}"]`); setupSlotSortable(slotEl); d.slots[period].forEach(item=>{ slotEl.appendChild(renderItem(item)); }); });
+          const early=inserted.querySelector('.toggle-early-entry'); const ext=inserted.querySelector('.toggle-extended-hours'); const mSlot=inserted.querySelector('.slot[data-period="morning"]'); const eSlot=inserted.querySelector('.slot[data-period="evening"]');
+          early.checked=!!(d.flags&&d.flags.earlyEntry); ext.checked=!!(d.flags&&d.flags.extendedHours);
+          const applyFlags=()=>{ mSlot.classList.toggle('ring-2',early.checked); mSlot.classList.toggle('ring-emerald-400',early.checked); eSlot.classList.toggle('ring-2',ext.checked); eSlot.classList.toggle('ring-aurora-400',ext.checked); };
           applyFlags();
-
-          earlyToggle.addEventListener('change', () => {
-            state.days[idx].flags = state.days[idx].flags || { earlyEntry: false, extendedHours: false };
-            state.days[idx].flags.earlyEntry = earlyToggle.checked;
-            applyFlags();
-            maybeAutosave();
-            updateCounts();
-          });
-          extendedToggle.addEventListener('change', () => {
-            state.days[idx].flags = state.days[idx].flags || { earlyEntry: false, extendedHours: false };
-            state.days[idx].flags.extendedHours = extendedToggle.checked;
-            applyFlags();
-            maybeAutosave();
-            updateCounts();
-          });
+          early.addEventListener('change',()=>{ state.days[idx].flags=state.days[idx].flags||{earlyEntry:false,extendedHours:false}; state.days[idx].flags.earlyEntry=early.checked; applyFlags(); maybeAutosave(); updateCounts(); });
+          ext.addEventListener('change',()=>{ state.days[idx].flags=state.days[idx].flags||{earlyEntry:false,extendedHours:false}; state.days[idx].flags.extendedHours=ext.checked; applyFlags(); maybeAutosave(); updateCounts(); });
         });
-
         lucide.createIcons();
         updateCounts();
       }
 
-      function renderItem(item) {
-        const div = document.createElement('div');
-        div.className = 'item flex items-center gap-2 rounded-lg px-2 py-1 bg-white/10 border border-white/20 mt-1';
-        div.dataset.id = item.id;
-        div.dataset.name = item.name;
-        div.dataset.emoji = item.emoji;
-        div.innerHTML = `<span class="w-6 h-6 grid place-items-center rounded bg-white/20">${item.emoji}</span>
-          <span class="text-sm flex-1">${item.name}</span>
-          <button title="Remove" class="btn-remove rounded-md px-2 py-1 bg-white/10 hover:bg-white/20">×</button>`;
-        div.querySelector('.btn-remove').addEventListener('click', () => {
-          div.remove();
-          captureStateFromDOM();
-          maybeAutosave();
-          updateCounts();
-        });
-        return div;
-      }
+      function renderItem(item){ const div=document.createElement('div'); div.className='item flex items-center gap-2 rounded-lg px-2 py-1 bg-white/10 border border-white/20 mt-1'; div.dataset.id=item.id; div.dataset.name=item.name; div.dataset.emoji=item.emoji; div.innerHTML=`<span class="w-6 h-6 grid place-items-center rounded bg-white/20">${item.emoji}</span><span class="text-sm flex-1">${item.name}</span><button title="Remove" class="btn-remove rounded-md px-2 py-1 bg-white/10 hover:bg-white/20">×</button>`; div.querySelector('.btn-remove').addEventListener('click',()=>{ div.remove(); captureStateFromDOM(); maybeAutosave(); updateCounts(); }); return div; }
 
-      function setupSlotSortable(slotEl) {
-        new Sortable(slotEl, {
-          group: { name: 'itinerary', pull: true, put: ['itinerary','palette'] },
-          sort: true,
-          animation: 200,
-          ghostClass: 'opacity-50',
-          forceFallback: true,
-          fallbackOnBody: true,
-          emptyInsertThreshold: 8,
-          onAdd: (evt) => {
-            // If the source was the palette, the dragged element is a clone of a palette item
-            if (evt.from === els.palette) {
-              const item = {
-                id: evt.item.dataset.id,
-                name: evt.item.dataset.name,
-                emoji: evt.item.dataset.emoji,
-              };
-              evt.item.replaceWith(renderItem(item));
-            }
-            captureStateFromDOM();
-            maybeAutosave();
-            updateCounts();
-          },
-          onUpdate: () => { captureStateFromDOM(); maybeAutosave(); updateCounts(); },
-          onRemove: () => { captureStateFromDOM(); maybeAutosave(); updateCounts(); },
-        });
-      }
+      function setupSlotSortable(slotEl){ new Sortable(slotEl,{ group:{name:'itinerary',pull:true,put:['itinerary','palette']}, sort:true, animation:200, ghostClass:'opacity-50', forceFallback:true, fallbackOnBody:true, emptyInsertThreshold:8, onAdd:(evt)=>{ if(evt.from===els.palette){ const item={ id:evt.item.dataset.id, name:evt.item.dataset.name, emoji:evt.item.dataset.emoji }; evt.item.replaceWith(renderItem(item)); } captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onUpdate:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); }, onRemove:()=>{ captureStateFromDOM(); maybeAutosave(); updateCounts(); } }); }
 
-      function captureStateFromDOM() {
-        // Update hotel and meta
-        state.hotel = getHotelValue();
-        state.numDays = parseInt(els.numDays.value, 10) || state.days.length;
+      function captureStateFromDOM(){ state.hotel=getHotelValue(); state.numDays=parseInt(els.numDays.value,10)||state.days.length; const cards=[...document.querySelectorAll('.day-card')]; state.days=cards.map(card=>{ const dateISO=card.dataset.date||dayjs(card.querySelector('.day-date').textContent.trim(),'ddd, D MMM YYYY').toISOString(); const slots={}; ['morning','afternoon','evening'].forEach(period=>{ const items=[...card.querySelectorAll(`.slot[data-period="${period}"] .item`)].map(el=>({ id:el.dataset.id, name:el.dataset.name, emoji:el.dataset.emoji })); slots[period]=items; }); const flags={ earlyEntry:!!card.querySelector('.toggle-early-entry')?.checked, extendedHours:!!card.querySelector('.toggle-extended-hours')?.checked }; return { dateISO, slots, flags }; }); }
 
-        // Update days/slots from DOM using the stored ISO on each card
-        const cards = [...document.querySelectorAll('.day-card')];
-        state.days = cards.map((card) => {
-          const dateISO = card.dataset.date || dayjs(card.querySelector('.day-date').textContent.trim(), 'ddd, D MMM YYYY').toISOString();
-          const slots = {};
-          ['morning','afternoon','evening'].forEach(period => {
-            const items = [...card.querySelectorAll(`.slot[data-period="${period}"] .item`)].map(el => ({
-              id: el.dataset.id,
-              name: el.dataset.name,
-              emoji: el.dataset.emoji,
-            }));
-            slots[period] = items;
-          });
-          const flags = {
-            earlyEntry: !!card.querySelector('.toggle-early-entry')?.checked,
-            extendedHours: !!card.querySelector('.toggle-extended-hours')?.checked,
-          };
-          return { dateISO, slots, flags };
-        });
-      }
+      function updateCounts(){ const counts={}; state.days.forEach(d=>{ ['morning','afternoon','evening'].forEach(p=>{ d.slots[p].forEach(it=>{ counts[it.id]=(counts[it.id]||0)+1; }); }); }); [...els.palette.querySelectorAll('.palette-item')].forEach(el=>{ const id=el.dataset.id; const n=counts[id]||0; const badge=el.querySelector('.count-badge'); if(!badge) return; if(n>0){ badge.textContent = n>99? '99+' : String(n); badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); } }); }
 
-      // Running counts for palette badges
-      function updateCounts() {
-        // Build counts by id
-        const counts = {};
-        state.days.forEach(d => {
-          ['morning','afternoon','evening'].forEach(period => {
-            d.slots[period].forEach(item => {
-              counts[item.id] = (counts[item.id] || 0) + 1;
-            });
-          });
-        });
-        // Update badges in palette
-        [...els.palette.querySelectorAll('.palette-item')].forEach(el => {
-          const id = el.dataset.id;
-          const n = counts[id] || 0;
-          const badge = el.querySelector('.count-badge');
-          if (!badge) return;
-          if (n > 0) {
-            badge.textContent = n > 99 ? '99+' : String(n);
-            badge.classList.remove('hidden');
-          } else {
-            badge.classList.add('hidden');
-          }
-        });
-      }
+      // Copy Day modal
+      let copySourceIndex=null; function openCopyModal(srcIndex){ copySourceIndex=srcIndex; els.copyDays.innerHTML=''; state.days.forEach((d,i)=>{ if(i===srcIndex) return; const btn=document.createElement('button'); btn.className='rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20'; btn.textContent=`Day ${i+1} – ${dayjs(d.dateISO).format('ddd D MMM')}`; btn.dataset.index=i; btn.dataset.active='false'; btn.addEventListener('click',()=>{ const a=btn.dataset.active==='true'; btn.dataset.active=(!a).toString(); btn.classList.toggle('ring-2'); btn.classList.toggle('ring-aurora-500'); }); els.copyDays.appendChild(btn); }); els.copyModal.showModal(); }
+      els.copyApply.addEventListener('click',()=>{ const targets=[...els.copyDays.querySelectorAll('button')].filter(b=>b.dataset.active==='true').map(b=>parseInt(b.dataset.index,10)); if(copySourceIndex==null||targets.length===0){ els.copyModal.close(); return; } const src=state.days[copySourceIndex]; targets.forEach(idx=>{ state.days[idx].slots=JSON.parse(JSON.stringify(src.slots)); state.days[idx].flags=JSON.parse(JSON.stringify(src.flags)); }); renderPlan(); maybeAutosave(); els.copyModal.close(); statusMsg('Copied plan to selected days.'); });
+      els.copyClose.addEventListener('click',()=>els.copyModal.close());
 
-      // ---------- Copy Day ----------
-      let copySourceIndex = null;
-      function openCopyModal(srcIndex) {
-        copySourceIndex = srcIndex;
-        els.copyDays.innerHTML = '';
-        state.days.forEach((d, i) => {
-          if (i === srcIndex) return;
-          const btn = document.createElement('button');
-          btn.className = 'rounded-xl px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20';
-          btn.textContent = `Day ${i+1} – ${dayjs(d.dateISO).format('ddd D MMM')}`;
-          btn.dataset.index = i;
-          btn.dataset.active = 'false';
-          btn.addEventListener('click', () => {
-            const active = btn.dataset.active === 'true';
-            btn.dataset.active = (!active).toString();
-            btn.classList.toggle('ring-2');
-            btn.classList.toggle('ring-aurora-500');
-          });
-          els.copyDays.appendChild(btn);
-        });
-        els.copyModal.showModal();
-      }
+      // Save / Load
+      function downloadJSON(filename,data){ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url); }
+      function savePlan(){ captureStateFromDOM(); const payload={...state, savedAt:new Date().toISOString()}; const start=state.startDate?dayjs(state.startDate).format('YYYYMMDD'):dayjs().format('YYYYMMDD'); downloadJSON(`disney-holiday-${start}.json`,payload); statusMsg('Plan downloaded as JSON.'); }
+      function loadPlan(obj){ if(!obj||!obj.days){ alert('That file does not look like a plan.'); return; } obj.days=obj.days.map(d=>({...d, flags:d.flags||{earlyEntry:false,extendedHours:false}})); Object.assign(state,obj); els.numDays.value=state.numDays; els.hotelCustom.value=(obj.hotel && ![...els.hotelSelect.options].some(o=>o.value===obj.hotel))? obj.hotel : ''; if([...els.hotelSelect.options].some(o=>o.value===obj.hotel)){ els.hotelSelect.value=obj.hotel; } else { els.hotelSelect.value='other'; els.hotelCustom.classList.remove('hidden'); } if(state.startDate){ els.startDate._flatpickr.setDate(dayjs(state.startDate).toDate(),true); } renderPlan(); statusMsg('Plan loaded.'); }
 
-      els.copyApply.addEventListener('click', () => {
-        const targets = [...els.copyDays.querySelectorAll('button')].filter(b => b.dataset.active === 'true').map(b => parseInt(b.dataset.index,10));
-        if (copySourceIndex == null || targets.length === 0) { els.copyModal.close(); return; }
-        const src = state.days[copySourceIndex];
-        targets.forEach(idx => {
-          state.days[idx].slots = JSON.parse(JSON.stringify(src.slots));
-          state.days[idx].flags = JSON.parse(JSON.stringify(src.flags));
-        });
-        renderPlan();
-        maybeAutosave();
-        els.copyModal.close();
-        statusMsg('Copied plan to selected days.');
-      });
-      els.copyClose.addEventListener('click', () => els.copyModal.close());
+      // Autosave
+      const maybeAutosave=()=>{ if(!state.autosave) return; localStorage.setItem('magical-disney-plan', JSON.stringify(state)); };
+      function restoreAutosave(){ const raw=localStorage.getItem('magical-disney-plan'); if(!raw) return; try{ const obj=JSON.parse(raw); loadPlan(obj); }catch{} }
 
-      // ---------- Save / Load ----------
-      function downloadJSON(filename, data) {
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = filename; a.click();
-        URL.revokeObjectURL(url);
-      }
+      // Events
+      document.getElementById('btnGenerate').addEventListener('click',()=>{ if(!els.startDate._flatpickr.selectedDates[0]){ alert('Please pick a start date.'); return; } buildEmptyPlan(); renderPlan(); maybeAutosave(); });
+      document.getElementById('btnSave').addEventListener('click', savePlan);
+      document.getElementById('fileLoad').addEventListener('change',(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ loadPlan(JSON.parse(r.result)); }catch{ alert('Could not read that plan file.'); } }; r.readAsText(f); e.target.value=''; });
+      document.getElementById('btnPrint').addEventListener('click',()=>window.print());
+      document.getElementById('btnClear').addEventListener('click',()=>{ if(!confirm('Clear all days and selections?')) return; if(els.startDate._flatpickr.selectedDates[0]){ buildEmptyPlan(); renderPlan(); maybeAutosave(); } else { els.daysGrid.innerHTML=''; state.days=[]; maybeAutosave(); } updateCounts(); });
+      document.getElementById('btnAutosave').addEventListener('click',()=>{ state.autosave=!state.autosave; els.btnAutosave.textContent=state.autosave?'Disable Autosave':'Enable Autosave'; statusMsg(state.autosave?'Autosave on.':'Autosave off.'); });
 
-      function savePlan() {
-        captureStateFromDOM();
-        const payload = { ...state, savedAt: new Date().toISOString() };
-        const start = state.startDate ? dayjs(state.startDate).format('YYYYMMDD') : dayjs().format('YYYYMMDD');
-        downloadJSON(`disney-holiday-${start}.json`, payload);
-        statusMsg('Plan downloaded as JSON.');
-      }
+      function toggleHotelCustomVisibility(){ if(els.hotelSelect.value==='other'){ els.hotelCustom.classList.remove('hidden'); } else { els.hotelCustom.classList.add('hidden'); } }
+      els.hotelSelect.addEventListener('change',()=>{ toggleHotelCustomVisibility(); captureStateFromDOM(); maybeAutosave(); });
 
-      function loadPlan(obj) {
-        if (!obj || !obj.days) { alert('That file does not look like a plan.'); return; }
-        // If loading an older save without flags, patch them in
-        obj.days = obj.days.map(d => ({ ...d, flags: d.flags || { earlyEntry: false, extendedHours: false } }));
-        Object.assign(state, obj);
-        // Refill inputs
-        els.numDays.value = state.numDays;
-        els.hotelCustom.value = (obj.hotel && ![...els.hotelSelect.options].some(o => o.value === obj.hotel)) ? obj.hotel : '';
-        if ([...els.hotelSelect.options].some(o => o.value === obj.hotel)) {
-          els.hotelSelect.value = obj.hotel;
-        } else {
-          els.hotelSelect.value = 'other';
-          els.hotelCustom.classList.remove('hidden');
-        }
-        // Date picker
-        if (state.startDate) {
-          els.startDate._flatpickr.setDate(dayjs(state.startDate).toDate(), true);
-        }
-        renderPlan();
-        statusMsg('Plan loaded.');
-      }
-
-      // ---------- Autosave (localStorage) ----------
-      function maybeAutosave() {
-        if (!state.autosave) return;
-        localStorage.setItem('magical-disney-plan', JSON.stringify(state));
-        statusMsg('Saved.');
-      }
-
-      function restoreAutosave() {
-        const raw = localStorage.getItem('magical-disney-plan');
-        if (!raw) return;
-        try {
-          const obj = JSON.parse(raw);
-          loadPlan(obj);
-        } catch {}
-      }
-
-      // ---------- Event wiring ----------
-      els.btnGenerate.addEventListener('click', () => {
-        if (!els.startDate._flatpickr.selectedDates[0]) { alert('Please pick a start date.'); return; }
-        buildEmptyPlan();
-        renderPlan();
-        maybeAutosave();
-      });
-
-      // Show/hide custom hotel field based on dropdown
-      function toggleHotelCustomVisibility() {
-        if (els.hotelSelect.value === 'other') {
-          els.hotelCustom.classList.remove('hidden');
-        } else {
-          els.hotelCustom.classList.add('hidden');
-        }
-      }
-      els.hotelSelect.addEventListener('change', () => { toggleHotelCustomVisibility(); captureStateFromDOM(); maybeAutosave(); });
-
-      els.btnSave.addEventListener('click', savePlan);
-      els.fileLoad.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try { loadPlan(JSON.parse(reader.result)); }
-          catch { alert('Could not read that plan file.'); }
-        };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      els.btnPrint.addEventListener('click', () => window.print());
-
-      els.btnClear.addEventListener('click', () => {
-        if (!confirm('Clear all days and selections?')) return;
-        if (els.startDate._flatpickr.selectedDates[0]) {
-          buildEmptyPlan();
-          renderPlan();
-          maybeAutosave();
-        } else {
-          els.daysGrid.innerHTML = '';
-          state.days = [];
-          maybeAutosave();
-        }
-        updateCounts();
-      });
-
-      els.btnAutosave.addEventListener('click', () => {
-        state.autosave = !state.autosave;
-        els.btnAutosave.textContent = state.autosave ? 'Disable Autosave' : 'Enable Autosave';
-        statusMsg(state.autosave ? 'Autosave on.' : 'Autosave off.');
-      });
-
-      // ---------- Init ----------
+      // Init
       createPalette();
-      flatpickr(els.startDate, { dateFormat: 'Y-m-d', minDate: 'today' });
+      flatpickr(els.startDate,{ dateFormat:'Y-m-d', minDate:'today' });
       toggleHotelCustomVisibility();
       restoreAutosave();
-      els.btnAutosave.textContent = state.autosave ? 'Disable Autosave' : 'Enable Autosave';
+      els.btnAutosave.textContent=state.autosave?'Disable Autosave':'Enable Autosave';
       lucide.createIcons();
       updateCounts();
+
+      // ---------- Always-on fairy dust trail ----------
+      const colours=['#a78bfa','#60a5fa','#34d399','#f472b6','#fde68a'];
+      let lastT=0; window.addEventListener('pointermove',(e)=>{ const now=performance.now(); if(now-lastT<18) return; lastT=now; const s=document.createElement('span'); s.className='fairy'; s.textContent=Math.random()<0.5?'✦':'✧'; s.style.left=(e.clientX-2)+'px'; s.style.top=(e.clientY-2)+'px'; const dx=((Math.random()-0.5)*40)+'px'; const dy=(20+Math.random()*40)+'px'; s.style.setProperty('--dx',dx); s.style.setProperty('--dy',dy); s.style.color=colours[(Math.random()*colours.length)|0]; s.style.opacity='0.9'; const dur=600+Math.random()*600; s.style.animation=`drift ${dur}ms ease-out forwards`; document.body.appendChild(s); s.addEventListener('animationend',()=>s.remove()); },{passive:true});
     })();
   </script>
 </body>
