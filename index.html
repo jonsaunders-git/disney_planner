@@ -55,7 +55,7 @@
     @keyframes drift { to { transform: translate(var(--dx), var(--dy)) scale(0.6); opacity: 0; } }
     .text-11px { font-size: 11px; }
 
-    /* Review mode enhancements */
+    /* Review mode (TV-friendly) */
     .rv-title { font-size: clamp(1.6rem, 2.8vw, 2.4rem); font-weight: 800; }
     .rv-date { font-size: clamp(1rem, 1.8vw, 1.4rem); opacity:.85 }
     .rv-card { width: min(1200px, 96vw); text-align: left; padding: clamp(14px, 2.2vw, 22px); border-radius: 20px; }
@@ -70,14 +70,6 @@
     .rv-emoji-btn.active { outline: 3px solid rgba(167,139,250,.7); }
     .rv-label { font-size: .9rem; opacity:.9; margin-top: 2px; }
     .rv-grid { row-gap: 18px; }
-    .rv-card h3 { font-size: clamp(1.4rem, 2.6vw, 2.1rem); font-weight: 700; margin-bottom: .35rem; }
-    .rv-card .rv-badge { font-size: clamp(.9rem,1.5vw,1.1rem); opacity:.9 }
-    .rv-list { font-size: clamp(1.05rem, 1.8vw, 1.25rem); }
-    .rv-picker { margin-top: 14px; display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap }
-    .rv-emoji-btn { width: clamp(52px, 7vw, 72px); height: clamp(52px, 7vw, 72px); border-radius: 9999px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); font-size: clamp(1.4rem, 3vw, 2rem); transition: transform .08s ease, box-shadow .15s ease; }
-    .rv-emoji-btn:hover { transform: scale(1.06); box-shadow: 0 10px 25px rgba(0,0,0,.25); }
-    .rv-emoji-btn.active { outline: 4px solid rgba(167,139,250,.7); }
-    .rv-label { font-size: .95rem; opacity:.9; margin-top: 4px; }
 
     @keyframes pop { 0%{ transform: scale(.85); } 60%{ transform: scale(1.08); } 100%{ transform: scale(1); } }
     .pop { animation: pop .25s ease-out; }
@@ -268,7 +260,7 @@
         { id: 'show', name: 'Show', emoji: '🎭', desc: 'Stage shows and entertainment.' },
       ];
 
-      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:11 };
+      const state = { hotel:'', startDate:'', numDays:7, days:[], autosave:true, version:12 };
 
       // Elements
       const els = {
@@ -374,15 +366,6 @@
             });
           });
           pickerEl.querySelector('.btn-clear').addEventListener('click',()=>{ setFeel(rvIndex, period, null); renderReview(); });
-          // Activate current state styles
-          const cur = d.feel?.[period] || null;
-          pickerEl.querySelectorAll('button[data-val]').forEach(b=>{ if(b.dataset.val===cur){ b.classList.add('active','pop'); setTimeout(()=>b.classList.remove('pop'),260); } });
-        });
-        lucide.createIcons();
-      });
-          });
-          pickerEl.querySelector('.btn-clear').addEventListener('click',()=>{ setFeel(rvIndex, period, null); renderReview(); });
-          // Activate current state styles
           const cur = d.feel?.[period] || null;
           pickerEl.querySelectorAll('button[data-val]').forEach(b=>{ if(b.dataset.val===cur){ b.classList.add('active','pop'); setTimeout(()=>b.classList.remove('pop'),260); } });
         });
@@ -398,10 +381,6 @@
         const buttons = opts.map(o => '<div class="flex flex-col items-center">\
 <button data-val="'+o.key+'" class="rv-emoji-btn'+(cur===o.key?' active':'')+'">'+o.label+'</button><div class="rv-label">'+(o.key==='happy'?'Happy':o.key==='sad'?'Sad':'Not sure')+'</div></div>').join('');
         return '<div class="emoji-picker rv-emoji-col"><div class="text-sm opacity-80">Your mood</div><div class="rv-picker">'+ buttons + '</div><button class="btn-clear rounded-xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 mt-1">Clear</button></div>';
-      },{key:'not_sure',label:'🤔'},{key:'sad',label:'😞'}];
-        const buttons = opts.map(o => '<div class="flex flex-col items-center">\
-<button data-val="'+o.key+'" class="rv-emoji-btn'+(cur===o.key?' active':'')+'">'+o.label+'</button><div class="rv-label">'+(o.key==='happy'?'Happy':o.key==='sad'?'Sad':'Not sure')+'</div></div>').join('');
-        return '<div class="emoji-picker rv-picker">'+ buttons + '<button class="btn-clear rounded-xl px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20">Clear</button></div>';
       }
 
       // Header review button
@@ -465,6 +444,7 @@
       console.assert(!!document.getElementById('copyApply'), 'copyApply should exist');
       console.assert(typeof openCopyModal === 'function', 'openCopyModal should be defined');
       console.assert(typeof renderReview === 'function', 'renderReview should be defined');
+      console.assert(typeof celebrateAt === 'function', 'celebrateAt should be defined');
       console.groupEnd();
 
       // Fairy dust
