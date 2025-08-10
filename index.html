@@ -62,7 +62,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
-  <!-- Day.js for date math -->
+  <!-- Day.js for date maths -->
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/customParseFormat.js"></script>
   <script>
@@ -143,7 +143,7 @@
       <aside class="lg:col-span-4 no-print">
         <div class="glass rounded-3xl p-4 sm:p-6 lg:sticky lg:top-6 max-h-[calc(100vh-8rem)] overflow-auto">
           <h2 class="text-lg font-semibold mb-2">Activities & Parks</h2>
-          <p class="text-sm text-slate-300 mb-4">Drag items into a day's Morning / Afternoon / Evening.</p>
+          <p class="text-sm text-slate-300 mb-4">Drag items into a day's Morning / Afternoon / Evening. Use the toggles on each day for Early Entry and Extended Hours.</p>
           <div id="palette" class="grid sm:grid-cols-2 lg:grid-cols-1 gap-3"></div>
         </div>
       </aside>
@@ -226,7 +226,12 @@
       </div>
       <div class="grid sm:grid-cols-3 gap-3">
         <div>
-          <div class="text-sm mb-1">Morning</div>
+          <div class="flex items-center justify-between text-sm mb-1">
+            <span>Morning</span>
+            <label class="inline-flex items-center gap-1 text-xs opacity-90">
+              <input type="checkbox" class="toggle-early-entry" /> Early Entry
+            </label>
+          </div>
           <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="morning"></div>
         </div>
         <div>
@@ -234,7 +239,12 @@
           <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="afternoon"></div>
         </div>
         <div>
-          <div class="text-sm mb-1">Evening</div>
+          <div class="flex items-center justify-between text-sm mb-1">
+            <span>Evening</span>
+            <label class="inline-flex items-center gap-1 text-xs opacity-90">
+              <input type="checkbox" class="toggle-extended-hours" /> Extended Hours
+            </label>
+          </div>
           <div class="slot min-h-[72px] rounded-xl p-2 bg-white/5 border border-white/15" data-period="evening"></div>
         </div>
       </div>
@@ -290,15 +300,21 @@
         { id: 'disney-springs', name: 'Disney Springs Day', emoji: '🛍️', desc: 'Shopping, dining & shows.' },
         { id: 'pool-day', name: 'Pool Day', emoji: '🏊', desc: 'Relax and recharge by the pool.' },
         { id: 'day-out', name: 'Day Out', emoji: '🚗', desc: 'Explore beyond the parks.' },
+        // New general activities
+        { id: 'travel', name: 'Travel', emoji: '✈️', desc: 'Flights or transfers.' },
+        { id: 'fireworks', name: 'Fireworks', emoji: '🎆', desc: 'Night-time spectacular.' },
+        { id: 'rest', name: 'Rest', emoji: '🛌', desc: 'Relax and recharge.' },
+        { id: 'party', name: 'Party', emoji: '🎉', desc: 'Special events and parties.' },
+        { id: 'show', name: 'Show', emoji: '🎭', desc: 'Stage shows and entertainment.' },
       ];
 
       const state = {
         hotel: '',
         startDate: '', // ISO
         numDays: 7,
-        days: [], // [{dateISO, slots: {morning:[], afternoon:[], evening:[]}}]
+        days: [], // [{dateISO, slots, flags}]
         autosave: true,
-        version: 3,
+        version: 4,
       };
 
       const els = {
@@ -369,6 +385,7 @@
         state.days = Array.from({ length: days }).map((_, i) => ({
           dateISO: start.add(i, 'day').toISOString(),
           slots: { morning: [], afternoon: [], evening: [] },
+          flags: { earlyEntry: false, extendedHours: false },
         }));
       }
 
@@ -400,6 +417,36 @@
             d.slots[period].forEach(item => {
               slotEl.appendChild(renderItem(item));
             });
+          });
+
+          // Initialise toggles and visual highlights
+          const earlyToggle = inserted.querySelector('.toggle-early-entry');
+          const extendedToggle = inserted.querySelector('.toggle-extended-hours');
+          const morningSlot = inserted.querySelector('.slot[data-period="morning"]');
+          const eveningSlot = inserted.querySelector('.slot[data-period="evening"]');
+
+          earlyToggle.checked = !!(d.flags && d.flags.earlyEntry);
+          extendedToggle.checked = !!(d.flags && d.flags.extendedHours);
+
+          function applyFlags() {
+            morningSlot.classList.toggle('ring-2', earlyToggle.checked);
+            morningSlot.classList.toggle('ring-emerald-400', earlyToggle.checked);
+            eveningSlot.classList.toggle('ring-2', extendedToggle.checked);
+            eveningSlot.classList.toggle('ring-aurora-400', extendedToggle.checked);
+          }
+          applyFlags();
+
+          earlyToggle.addEventListener('change', () => {
+            state.days[idx].flags = state.days[idx].flags || { earlyEntry: false, extendedHours: false };
+            state.days[idx].flags.earlyEntry = earlyToggle.checked;
+            applyFlags();
+            maybeAutosave();
+          });
+          extendedToggle.addEventListener('change', () => {
+            state.days[idx].flags = state.days[idx].flags || { earlyEntry: false, extendedHours: false };
+            state.days[idx].flags.extendedHours = extendedToggle.checked;
+            applyFlags();
+            maybeAutosave();
           });
         });
 
@@ -468,7 +515,11 @@
             }));
             slots[period] = items;
           });
-          return { dateISO, slots };
+          const flags = {
+            earlyEntry: !!card.querySelector('.toggle-early-entry')?.checked,
+            extendedHours: !!card.querySelector('.toggle-extended-hours')?.checked,
+          };
+          return { dateISO, slots, flags };
         });
       }
 
@@ -501,6 +552,7 @@
         const src = state.days[copySourceIndex];
         targets.forEach(idx => {
           state.days[idx].slots = JSON.parse(JSON.stringify(src.slots));
+          state.days[idx].flags = JSON.parse(JSON.stringify(src.flags));
         });
         renderPlan();
         maybeAutosave();
@@ -528,6 +580,8 @@
 
       function loadPlan(obj) {
         if (!obj || !obj.days) { alert('That file does not look like a plan.'); return; }
+        // If loading an older save without flags, patch them in
+        obj.days = obj.days.map(d => ({ ...d, flags: d.flags || { earlyEntry: false, extendedHours: false } }));
         Object.assign(state, obj);
         // Refill inputs
         els.numDays.value = state.numDays;
